@@ -207,7 +207,11 @@ class _RegisterPageState extends State<RegisterPage> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tạo tài khoản')),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
       body: SafeArea(
         child: Stack(
           children: [
@@ -215,61 +219,92 @@ class _RegisterPageState extends State<RegisterPage> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.fromLTRB(
                 20,
-                12,
+                4,
                 20,
                 MediaQuery.of(context).viewInsets.bottom + 24,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Center(
+                    child: Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: colors.primaryRose.withValues(alpha: 0.22),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.asset(
+                          'assets/logo.png',
+                          width: 56,
+                          height: 56,
+                          cacheWidth: 168,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   Text(
-                    'Bắt đầu hành trình yêu',
+                    'Tạo tài khoản',
                     textAlign: TextAlign.center,
                     style: textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Tạo không gian riêng tư để kết nối cùng người ấy',
+                    'Bắt đầu không gian riêng dành cho hai bạn',
                     textAlign: TextAlign.center,
                     style: textTheme.bodyMedium,
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 24),
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: colors.surface,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: colors.border),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors.primaryRose.withValues(alpha: 0.06),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('Họ và tên', style: textTheme.labelLarge),
-                        const SizedBox(height: 8),
                         TextField(
                           controller: _nameController,
+                          textInputAction: TextInputAction.next,
                           decoration: const InputDecoration(
                             prefixIcon: Icon(Icons.person_outline_rounded),
-                            hintText: 'Nhập họ và tên của bạn',
+                            hintText: 'Họ và tên',
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Text('Email', style: textTheme.labelLarge),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
                         TextField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
                           decoration: const InputDecoration(
                             prefixIcon: Icon(Icons.email_outlined),
-                            hintText: 'Nhập email của bạn',
+                            hintText: 'Email',
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Text('Mật khẩu', style: textTheme.labelLarge),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
                         TextField(
                           obscureText: !_isShowPassword,
                           controller: _passwordController,
+                          textInputAction: TextInputAction.next,
                           decoration: InputDecoration(
                             prefixIcon: const Icon(Icons.lock_outline_rounded),
                             suffixIcon: IconButton(
@@ -285,15 +320,14 @@ class _RegisterPageState extends State<RegisterPage> {
                                 size: 20,
                               ),
                             ),
-                            hintText: 'Nhập mật khẩu của bạn',
+                            hintText: 'Mật khẩu',
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Text('Xác nhận mật khẩu', style: textTheme.labelLarge),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
                         TextField(
                           obscureText: !_isShowConfirmPassword,
                           controller: _confirmPasswordController,
+                          textInputAction: TextInputAction.done,
                           decoration: InputDecoration(
                             prefixIcon: const Icon(Icons.lock_outline_rounded),
                             suffixIcon: IconButton(
@@ -310,50 +344,82 @@ class _RegisterPageState extends State<RegisterPage> {
                                 size: 20,
                               ),
                             ),
-                            hintText: 'Nhập lại mật khẩu',
+                            hintText: 'Xác nhận mật khẩu',
                           ),
                         ),
-                        const SizedBox(height: 18),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Checkbox(
-                              value: _isChecked,
-                              activeColor: colors.primaryRose,
-                              onChanged: (value) {
-                                setState(() {
-                                  _isChecked = value ?? false;
-                                });
-                              },
-                            ),
-                            Expanded(
-                              child: RichText(
-                                text: TextSpan(
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    fontSize: 13,
+                        const SizedBox(height: 16),
+                        InkWell(
+                          onTap: () {
+                            setState(() {
+                              _isChecked = !_isChecked;
+                            });
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    color: _isChecked
+                                        ? colors.primaryRose
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: _isChecked
+                                          ? colors.primaryRose
+                                          : colors.inkMuted,
+                                      width: 1.6,
+                                    ),
                                   ),
-                                  children: [
-                                    const TextSpan(text: 'Tôi đồng ý với '),
-                                    TextSpan(
-                                      text: 'Điều khoản dịch vụ',
-                                      style: TextStyle(
-                                        color: colors.primaryRoseDeep,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const TextSpan(text: ' và '),
-                                    TextSpan(
-                                      text: 'Chính sách bảo mật',
-                                      style: TextStyle(
-                                        color: colors.primaryRoseDeep,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
+                                  child: _isChecked
+                                      ? const Icon(
+                                          Icons.check_rounded,
+                                          size: 14,
+                                          color: Colors.white,
+                                        )
+                                      : null,
                                 ),
-                              ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text.rich(
+                                      TextSpan(
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          fontSize: 12.5,
+                                        ),
+                                        children: [
+                                          const TextSpan(text: 'Đồng ý với '),
+                                          TextSpan(
+                                            text: 'Điều khoản',
+                                            style: TextStyle(
+                                              color: colors.primaryRoseDeep,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          const TextSpan(text: ' & '),
+                                          TextSpan(
+                                            text: 'Chính sách bảo mật',
+                                            style: TextStyle(
+                                              color: colors.primaryRoseDeep,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      maxLines: 1,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                         const SizedBox(height: 18),
                         DecoratedBox(
