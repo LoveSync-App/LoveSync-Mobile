@@ -60,10 +60,26 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
       });
 
       await _fetchCoupleDays();
-    } on DioException {
-      if (mounted) context.go(AppRoutePaths.coupleCode);
+    } on DioException catch (e) {
+      if (!mounted) return;
+      if (e.response?.statusCode == 404) {
+        context.go(AppRoutePaths.coupleCode);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không thể tải thông tin cặp đôi. Vui lòng thử lại.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     } catch (_) {
-      if (mounted) context.go(AppRoutePaths.coupleCode);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Đã xảy ra lỗi khi tải dữ liệu cặp đôi.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     } finally {
       if (mounted && showLoading) setState(() => isLoading = false);
     }

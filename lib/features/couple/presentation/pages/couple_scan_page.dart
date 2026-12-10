@@ -65,11 +65,11 @@ class _CoupleScanPageState extends State<CoupleScanPage>
     super.dispose();
   }
 
-  void _onDetect(BarcodeCapture capture) async {
+  Future<void> _onDetect(BarcodeCapture capture) async {
     if (_isScanned) return;
     final barcode = capture.barcodes.firstOrNull;
     final code = barcode?.rawValue;
-    if (code == null) return;
+    if (code == null || code.isEmpty) return;
     _isScanned = true;
     debugPrint('QR Code: $code');
     try {
@@ -77,7 +77,7 @@ class _CoupleScanPageState extends State<CoupleScanPage>
       final userInfo = await _getUserInfo.call();
 
       if (mounted) {
-        context.push(
+        await context.push(
           AppRoutePaths.couplePartnerInfo,
           extra: {
             'partnerCode': code,
@@ -89,24 +89,29 @@ class _CoupleScanPageState extends State<CoupleScanPage>
         );
       }
     } on DioException catch (e) {
-      if (e.response?.statusCode == 404) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Mã ghép đôi không hợp lệ'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Lỗi khi lấy thông tin đối phương'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
+      if (mounted) {
+        final message = e.response?.statusCode == 404
+            ? 'Mã ghép đôi không hợp lệ'
+            : 'Lỗi khi lấy thông tin đối phương';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không thể xử lý mã QR. Vui lòng thử lại.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        _isScanned = false;
       }
     }
   }
