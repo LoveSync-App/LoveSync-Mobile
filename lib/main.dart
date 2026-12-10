@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
-import 'package:lovesync_mobile/core/storage/impl/shared_preferences_auth_storage.dart';
+import 'package:lovesync_mobile/core/storage/impl/secure_auth_storage.dart';
 import 'package:lovesync_mobile/features/call/data/datasources/call_remote_datasource.dart';
 import 'package:lovesync_mobile/features/call/data/repositories/call_repository_impl.dart';
 import 'package:lovesync_mobile/features/call/domain/usecases/accept_call.dart';
@@ -34,7 +34,8 @@ import 'package:provider/provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final authProvider = AuthProvider(SharedPreferencesAuthStorage());
+  final authStorage = SecureAuthStorage();
+  final authProvider = AuthProvider(authStorage);
   await authProvider.load();
 
   try {
@@ -54,7 +55,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => authProvider),
         Provider<DioClient>(
           create: (context) => DioClient(
-            SharedPreferencesAuthStorage(),
+            authStorage,
             onUnauthorized: context.read<AuthProvider>().handleUnauthorized,
             onTokenRefreshed: context.read<AuthProvider>().updateTokenPair,
           ),

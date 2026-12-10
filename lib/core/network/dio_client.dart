@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:lovesync_mobile/core/constants/api_constants.dart';
-import 'package:lovesync_mobile/core/storage/impl/shared_preferences_auth_storage.dart';
+import 'package:lovesync_mobile/core/storage/auth_storage.dart';
 
 class DioClient {
   final Dio dio;
-  final SharedPreferencesAuthStorage authStorage;
+  final AuthStorage authStorage;
   final Future<void> Function()? onUnauthorized;
   final Future<void> Function({
     required String accessToken,
@@ -12,17 +12,23 @@ class DioClient {
   })?
   onTokenRefreshed;
   bool _isHandlingUnauthorized = false;
-  Future<_TokenPair?>? _refreshTokenFuture;
+  Future<_RefreshResult>? _refreshTokenFuture;
 
-  DioClient(this.authStorage, {this.onUnauthorized, this.onTokenRefreshed})
-    : dio = Dio(
-        BaseOptions(
-          baseUrl: ApiConstants.baseUrl,
-          connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 10),
-        ),
-      ) {
-    dio.interceptors.add(
+  DioClient(
+    this.authStorage, {
+    this.onUnauthorized,
+    this.onTokenRefreshed,
+    Dio? dio,
+  }) : dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               baseUrl: ApiConstants.baseUrl,
+               connectTimeout: const Duration(seconds: 10),
+               receiveTimeout: const Duration(seconds: 10),
+             ),
+           ) {
+    this.dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           if (_isAuthPath(options.path)) {
@@ -53,25 +59,23 @@ class DioClient {
           }
 
           if (shouldTryRefresh) {
-            _TokenPair? tokenPair;
-            try {
-              tokenPair = await _refreshToken();
-            } on DioException {
-              tokenPair = null;
-            }
-            if (tokenPair != null) {
+            final refreshResult = await _refreshToken();
+            if (refreshResult.tokenPair != null) {
               final requestOptions = error.requestOptions;
               requestOptions.extra['retriedAfterRefresh'] = true;
               requestOptions.headers['Authorization'] =
-                  'Bearer ${tokenPair.accessToken}';
+                  'Bearer ${refreshResult.tokenPair!.accessToken}';
               try {
-                final response = await dio.fetch<dynamic>(requestOptions);
+                final response = await this.dio.fetch<dynamic>(requestOptions);
                 return handler.resolve(response);
               } on DioException catch (retryError) {
                 if (retryError.response?.statusCode != 401) {
                   return handler.next(retryError);
                 }
               }
+            } else if (refreshResult.isTransientError) {
+              // Giữ nguyên phiên đăng nhập khi refresh gặp lỗi mạng/5xx tạm thời.
+              return handler.next(error);
             }
           }
 
@@ -114,7 +118,7 @@ class DioClient {
     }
   }
 
-  Future<_TokenPair?> _refreshToken() async {
+  Future<_RefreshResult> _refreshToken() async {
     final activeRefresh = _refreshTokenFuture;
     if (activeRefresh != null) return activeRefresh;
 
@@ -127,10 +131,10 @@ class DioClient {
     }
   }
 
-  Future<_TokenPair?> _requestNewTokenPair() async {
+  Future<_RefreshResult> _requestNewTokenPair() async {
     final refreshToken = await authStorage.readRefreshToken();
     if (refreshToken == null || refreshToken.isEmpty) {
-      return null;
+      return const _RefreshResult.unauthenticated();
     }
 
     try {
@@ -140,11 +144,13 @@ class DioClient {
       );
       final root = response.data;
       final data = root is Map ? root['data'] : null;
-      if (data is! Map) return null;
+      if (data is! Map) return const _RefreshResult.unauthenticated();
 
       final nextAccessToken = data['accessToken']?.toString() ?? '';
       final nextRefreshToken = data['refreshToken']?.toString() ?? '';
-      if (nextAccessToken.isEmpty || nextRefreshToken.isEmpty) return null;
+      if (nextAccessToken.isEmpty || nextRefreshToken.isEmpty) {
+        return const _RefreshResult.unauthenticated();
+      }
 
       await authStorage.saveAccessToken(nextAccessToken);
       await authStorage.saveRefreshToken(nextRefreshToken);
@@ -153,15 +159,20 @@ class DioClient {
         refreshToken: nextRefreshToken,
       );
 
-      return _TokenPair(
-        accessToken: nextAccessToken,
-        refreshToken: nextRefreshToken,
+      return _RefreshResult.refreshed(
+        _TokenPair(
+          accessToken: nextAccessToken,
+          refreshToken: nextRefreshToken,
+        ),
       );
     } on DioException catch (error) {
-      if (error.response?.statusCode == 401) {
-        return null;
+      final statusCode = error.response?.statusCode;
+      if (statusCode == 401 || statusCode == 403) {
+        return const _RefreshResult.unauthenticated();
       }
-      rethrow;
+      return const _RefreshResult.transientError();
+    } catch (_) {
+      return const _RefreshResult.transientError();
     }
   }
 
@@ -194,6 +205,25 @@ class DioClient {
   static bool _isRefreshPath(String path) {
     return path == '/auth/refresh';
   }
+}
+
+class _RefreshResult {
+  const _RefreshResult._({
+    this.tokenPair,
+    this.isTransientError = false,
+  });
+
+  const _RefreshResult.refreshed(_TokenPair pair)
+    : this._(tokenPair: pair, isTransientError: false);
+
+  const _RefreshResult.unauthenticated()
+    : this._(tokenPair: null, isTransientError: false);
+
+  const _RefreshResult.transientError()
+    : this._(tokenPair: null, isTransientError: true);
+
+  final _TokenPair? tokenPair;
+  final bool isTransientError;
 }
 
 class _TokenPair {
