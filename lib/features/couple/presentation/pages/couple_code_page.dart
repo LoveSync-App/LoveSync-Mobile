@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lovesync_mobile/app_routes.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
 import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
@@ -150,35 +151,133 @@ class _CoupleCodePageState extends State<CoupleCodePage> {
 
   Future<void> _showManualCodeDialog() async {
     _manualCodeController.clear();
-    final partnerCode = await showDialog<String>(
+    final partnerCode = await showModalBottomSheet<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Nhập mã ghép đôi'),
-        content: TextField(
-          controller: _manualCodeController,
-          autofocus: true,
-          textCapitalization: TextCapitalization.none,
-          decoration: const InputDecoration(
-            hintText: 'Nhập mã của người ấy',
-            border: OutlineInputBorder(),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final colors = sheetContext.loveColors;
+        final textTheme = Theme.of(sheetContext).textTheme;
+        return Container(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border(top: BorderSide(color: colors.border)),
           ),
-          onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Hủy'),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            MediaQuery.of(sheetContext).viewInsets.bottom + 24,
           ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(_manualCodeController.text),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFA03B56),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Center(
+                  child: Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: colors.primaryRoseSoft,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      Icons.link_rounded,
+                      color: colors.primaryRose,
+                      size: 26,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Nhập mã ghép đôi',
+                  textAlign: TextAlign.center,
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Dán hoặc nhập mã mời từ người ấy để kết nối',
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: _manualCodeController,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.none,
+                  textInputAction: TextInputAction.done,
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Nhập mã của người ấy',
+                    prefixIcon: const Icon(Icons.key_rounded),
+                    suffixIcon: TextButton(
+                      onPressed: () async {
+                        final data = await Clipboard.getData(
+                          Clipboard.kTextPlain,
+                        );
+                        final pasted = data?.text?.trim();
+                        if (pasted != null && pasted.isNotEmpty) {
+                          _manualCodeController.text = pasted;
+                          _manualCodeController.selection =
+                              TextSelection.fromPosition(
+                                TextPosition(offset: pasted.length),
+                              );
+                        }
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.primaryRoseDeep,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      child: const Text(
+                        'Dán',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  onSubmitted: (value) =>
+                      Navigator.of(sheetContext).pop(value),
+                ),
+                const SizedBox(height: 18),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: colors.loveGradient,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(
+                      sheetContext,
+                    ).pop(_manualCodeController.text),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                    ),
+                    child: const Text('Tiếp tục'),
+                  ),
+                ),
+              ],
             ),
-            child: const Text('Tiếp tục'),
           ),
-        ],
-      ),
+        );
+      },
     );
 
     final code = partnerCode?.trim();

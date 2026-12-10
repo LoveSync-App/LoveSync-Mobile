@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lovesync_mobile/app_routes.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
@@ -268,7 +269,22 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
             ),
         ],
       ),
-      body: widget.navigationShell,
+      body: TweenAnimationBuilder<double>(
+        key: ValueKey<int>(selectedIndex),
+        tween: Tween<double>(begin: 0.0, end: 1.0),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        child: widget.navigationShell,
+        builder: (context, value, child) {
+          return Opacity(
+            opacity: 0.82 + (0.18 * value),
+            child: Transform.translate(
+              offset: Offset(0, (1.0 - value) * 8),
+              child: child,
+            ),
+          );
+        },
+      ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
@@ -277,7 +293,7 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
             enabled: isLoading,
             child: Container(
               height: 68,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               decoration: BoxDecoration(
                 color: colors.surface,
                 borderRadius: BorderRadius.circular(999),
@@ -292,55 +308,102 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
                         ),
                       ],
               ),
-              child: Row(
-                children: List.generate(navItems.length, (index) {
-                  final item = navItems[index];
-                  final isSelected = index == selectedIndex;
-                  return Expanded(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: () => _onDestinationSelected(index),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final itemWidth = constraints.maxWidth / navItems.length;
+                  return Stack(
+                    children: [
+                      // Sliding Pill Indicator
+                      AnimatedPositioned(
+                        duration: const Duration(milliseconds: 280),
                         curve: Curves.easeOutCubic,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? colors.primaryRoseSoft
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              isSelected ? item.activeIcon : item.icon,
-                              size: 22,
-                              color: isSelected
-                                  ? colors.primaryRose
-                                  : colors.inkMuted,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              item.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.labelSmall?.copyWith(
-                                fontSize: 11,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? colors.primaryRoseDeep
-                                    : colors.inkMuted,
-                              ),
-                            ),
-                          ],
+                        left: selectedIndex * itemWidth,
+                        top: 0,
+                        bottom: 0,
+                        width: itemWidth,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: colors.primaryRoseSoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
                         ),
                       ),
-                    ),
+                      Row(
+                        children: List.generate(navItems.length, (index) {
+                          final item = navItems[index];
+                          final isSelected = index == selectedIndex;
+                          return Expanded(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(999),
+                              splashColor: colors.primaryRose.withValues(
+                                alpha: 0.12,
+                              ),
+                              highlightColor: Colors.transparent,
+                              onTap: () {
+                                if (!isSelected) {
+                                  HapticFeedback.selectionClick();
+                                }
+                                _onDestinationSelected(index);
+                              },
+                              child: SizedBox(
+                                height: 54,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    AnimatedScale(
+                                      scale: isSelected ? 1.12 : 1.0,
+                                      duration: const Duration(
+                                        milliseconds: 220,
+                                      ),
+                                      curve: Curves.easeOutBack,
+                                      child: AnimatedSwitcher(
+                                        duration: const Duration(
+                                          milliseconds: 180,
+                                        ),
+                                        child: Icon(
+                                          isSelected
+                                              ? item.activeIcon
+                                              : item.icon,
+                                          key: ValueKey<bool>(isSelected),
+                                          size: 22,
+                                          color: isSelected
+                                              ? colors.primaryRose
+                                              : colors.inkMuted,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    AnimatedDefaultTextStyle(
+                                      duration: const Duration(
+                                        milliseconds: 200,
+                                      ),
+                                      style:
+                                          textTheme.labelSmall?.copyWith(
+                                            fontSize: 11,
+                                            fontWeight: isSelected
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: isSelected
+                                                ? colors.primaryRoseDeep
+                                                : colors.inkMuted,
+                                          ) ??
+                                          const TextStyle(fontSize: 11),
+                                      child: Text(
+                                        item.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
                   );
-                }),
+                },
               ),
             ),
           ),
