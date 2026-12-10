@@ -66,6 +66,7 @@ dependencies:
   firebase_analytics: ^12.4.5
   flutter_dotenv: ^5.2.1
   google_fonts: ^6.2.1
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
