@@ -14,6 +14,7 @@ import 'package:lovesync_mobile/features/call/domain/usecases/start_call.dart';
 import 'package:lovesync_mobile/features/call/presentation/providers/call_provider.dart';
 import 'package:lovesync_mobile/main.dart';
 import 'package:lovesync_mobile/providers/auth_provider.dart';
+import 'package:lovesync_mobile/providers/theme_provider.dart';
 import 'package:provider/provider.dart';
 
 void main() {
@@ -33,6 +34,7 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+          ChangeNotifierProvider<ThemeProvider>(create: (_) => ThemeProvider()),
           Provider<DioClient>.value(value: dioClient),
           ChangeNotifierProvider<CallProvider>(
             create: (_) => CallProvider(
