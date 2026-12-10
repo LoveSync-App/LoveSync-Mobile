@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lovesync_mobile/app_routes.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/memory/data/datasources/memory_remote_datasource.dart';
 import 'package:lovesync_mobile/features/memory/data/repositories/memory_repository_impl.dart';
 import 'package:lovesync_mobile/features/memory/domain/entities/memory_response.dart';
@@ -360,72 +361,66 @@ class _MemoryListPageState extends State<MemoryListPage> {
   }
 
   Widget _buildMemoryItem(MemoryResponse item) {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+
     return Container(
-      margin: const EdgeInsets.only(
-        bottom: 16,
-      ), // Thay bằng bottom margin tránh lỗi đè layout trục dọc
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Hiển thị hình ảnh động lấy từ Object data thực tế
           GestureDetector(
             onTap: () => _openMemoryImage(item),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(14),
               child: Image.network(
                 item.fileUrl,
-                height: 160,
+                height: 180,
                 width: double.infinity,
                 cacheWidth: 600,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Container(
                   width: double.infinity,
-                  height: 160,
-                  color: Colors.grey.shade200,
-                  child: const Icon(Icons.broken_image, color: Colors.grey),
+                  height: 180,
+                  color: colors.surfaceWarm,
+                  child: Icon(
+                    Icons.broken_image_outlined,
+                    color: colors.inkMuted,
+                  ),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            item.description,
-            style: const TextStyle(
-              fontSize: 15,
-              height: 1.4,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF363238),
+          if (item.description.trim().isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              item.description,
+              style: textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
             ),
-          ),
-          const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 10),
           Row(
             children: [
-              Icon(Icons.schedule, size: 14, color: Colors.grey.shade400),
+              Icon(Icons.schedule_rounded, size: 14, color: colors.inkMuted),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   DateFormat('HH:mm, dd/MM/yyyy').format(item.time.toLocal()),
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                  style: textTheme.labelSmall,
                 ),
               ),
               IconButton(
                 onPressed: _isDeleting
                     ? null
                     : () => _confirmDeleteMemory(item),
-                icon: const Icon(Icons.delete_outline, size: 20),
-                color: Colors.red.shade400,
+                icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                color: colors.dangerCrimson,
                 tooltip: 'Xóa kỷ niệm',
               ),
             ],

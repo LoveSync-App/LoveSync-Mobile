@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lovesync_mobile/app_routes.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/couple/data/datasources/couple_remote_datasource.dart';
 import 'package:lovesync_mobile/features/couple/data/repositories/couple_repository_impl.dart';
 import 'package:lovesync_mobile/features/couple/domain/usecases/get_my_couple.dart';
@@ -179,27 +180,109 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
     super.dispose();
   }
 
-  Widget _namePill({required String name}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+  int get _nextMilestoneDays {
+    if (days < 100) return 100;
+    final nextHundred = ((days ~/ 100) + 1) * 100;
+    final nextYear = ((days ~/ 365) + 1) * 365;
+    return nextYear < nextHundred ? nextYear : nextHundred;
+  }
+
+  Widget _avatarBadge({required String avatarUrl, required String name}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.85),
+              width: 2,
+            ),
           ),
-        ],
-      ),
-      child: Text(
-        name,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFF2D2D2D),
+          child: CircleAvatar(
+            radius: 36,
+            backgroundColor: Colors.white.withValues(alpha: 0.2),
+            backgroundImage: avatarUrl.isNotEmpty
+                ? NetworkImage(avatarUrl)
+                : null,
+            child: avatarUrl.isEmpty
+                ? const Icon(Icons.person_rounded, color: Colors.white, size: 32)
+                : null,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            name.isEmpty ? '...' : name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _bentoActionCard({
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+    return Material(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: colors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleMedium?.copyWith(fontSize: 15),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelSmall,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -207,170 +290,250 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+
     if (isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
+    final yearIndex = (days ~/ 365) + 1;
+    final yearLabel = yearIndex == 1 ? 'năm đầu tiên' : 'năm thứ $yearIndex';
+    final nextMilestone = _nextMilestoneDays;
+    final remainingToMilestone = (nextMilestone - days).clamp(0, 99999);
+
     return RefreshIndicator(
       onRefresh: _refreshCouple,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: SizedBox(
-                width: double.infinity,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Skeletonizer(
+              enabled: isLoading,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                decoration: BoxDecoration(
+                  gradient: colors.loveGradient,
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.primaryRose.withValues(alpha: 0.25),
+                      blurRadius: 24,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+                ),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        const SizedBox(width: 20),
                         Expanded(
-                          child: Skeletonizer(
-                            enabled: isLoading,
-                            child: Column(
-                              children: [
-                                CircleAvatar(
-                                  radius: 50,
-                                  backgroundImage: NetworkImage(
-                                    // "https://i.pravatar.cc/150?img=3",
-                                    userAvatar,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                _namePill(name: userName),
-                              ],
-                            ),
+                          child: _avatarBadge(
+                            avatarUrl: userAvatar,
+                            name: userName,
                           ),
                         ),
-                        Expanded(
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: AnimatedBuilder(
                             animation: _heartAnimation,
                             builder: (context, child) {
                               return Transform.scale(
                                 scale: _heartAnimation.value,
-                                child: const Icon(
-                                  Icons.favorite,
-                                  color: Colors.pink,
-                                  size: 50,
+                                child: Container(
+                                  width: 46,
+                                  height: 46,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.22),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.favorite_rounded,
+                                    color: Colors.white,
+                                    size: 24,
+                                  ),
                                 ),
                               );
                             },
                           ),
                         ),
                         Expanded(
-                          child: Skeletonizer(
-                            enabled: isLoading,
-                            child: Column(
-                              children: [
-                                CircleAvatar(
-                                  radius: 50,
-                                  backgroundImage: NetworkImage(
-                                    // "https://i.pravatar.cc/150?img=3",
-                                    partnerAvatar,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                _namePill(name: partnerName),
-                              ],
-                            ),
+                          child: _avatarBadge(
+                            avatarUrl: partnerAvatar,
+                            name: partnerName,
                           ),
                         ),
-                        const SizedBox(width: 20),
                       ],
                     ),
-                    const SizedBox(height: 20),
-                    Skeletonizer(
-                      enabled: isLoading,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 40),
-                            width: 400,
-                            height: 400,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: 0.88),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.04),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Text("Ngày yêu nhau"),
-                                const SizedBox(height: 8),
-                                Text(
-                                  "$days ngày",
-                                  style: const TextStyle(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF2D2D2D),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  "${(progress * 100).toStringAsFixed(0)}% năm ${(days ~/ 365) + 1 == 1 ? "đầu tiên" : "thứ ${(days ~/ 365) + 1}"}",
-                                  style: const TextStyle(color: Colors.grey),
-                                ),
-                                const SizedBox(height: 12),
-                                TextButton.icon(
-                                  onPressed: isSavingStartDate
-                                      ? null
-                                      : _pickStartDate,
-                                  icon: isSavingStartDate
-                                      ? const SizedBox.square(
-                                          dimension: 16,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Icon(
-                                          Icons.edit_calendar_outlined,
-                                          size: 18,
-                                        ),
-                                  label: Text(
+                    const SizedBox(height: 22),
+                    Text(
+                      '$days',
+                      style: textTheme.displayLarge?.copyWith(
+                        fontSize: 56,
+                        height: 1.0,
+                        color: Colors.white,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'ngày bên nhau',
+                      style: textTheme.titleMedium?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.92),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: progress.clamp(0.0, 1.0),
+                        minHeight: 7,
+                        backgroundColor: Colors.white.withValues(alpha: 0.25),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${(progress * 100).toStringAsFixed(0)}% $yearLabel',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.88),
+                          ),
+                        ),
+                        Material(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(999),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: isSavingStartDate ? null : _pickStartDate,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (isSavingStartDate)
+                                    const SizedBox.square(
+                                      dimension: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  else
+                                    const Icon(
+                                      Icons.edit_calendar_outlined,
+                                      size: 14,
+                                      color: Colors.white,
+                                    ),
+                                  const SizedBox(width: 6),
+                                  Text(
                                     startDate == null
-                                        ? 'Chỉnh ngày bắt đầu'
+                                        ? 'Đặt ngày bắt đầu'
                                         : DateFormat(
                                             'dd/MM/yyyy',
                                           ).format(startDate!),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IgnorePointer(
-                            child: SizedBox(
-                              width: 300,
-                              height: 300,
-                              child: CircularProgressIndicator(
-                                value: progress, // số ngày / 365
-                                strokeWidth: 12,
-                                backgroundColor: Colors.grey.shade200,
-                                valueColor: const AlwaysStoppedAnimation(
-                                  Colors.pink,
-                                ),
+                                ],
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
-          );
-        },
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _bentoActionCard(
+                    icon: Icons.chat_bubble_rounded,
+                    iconBg: colors.primaryRoseSoft,
+                    iconColor: colors.primaryRose,
+                    title: 'Nhắn tin',
+                    subtitle: 'Riêng tư E2EE',
+                    onTap: () => context.push(AppRoutePaths.chat),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _bentoActionCard(
+                    icon: Icons.location_on_rounded,
+                    iconBg: colors.secondaryPeachSoft,
+                    iconColor: colors.secondaryPeach,
+                    title: 'Vị trí trực tiếp',
+                    subtitle: 'Xem bản đồ chung',
+                    onTap: () => context.push(AppRoutePaths.locationLiveMap),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: colors.border),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: colors.primaryRoseSoft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.auto_awesome_rounded,
+                      color: colors.primaryRose,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Cột mốc $nextMilestone ngày yêu',
+                          style: textTheme.titleMedium?.copyWith(fontSize: 15),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          remainingToMilestone == 0
+                              ? 'Hôm nay là ngày kỷ niệm đặc biệt của hai bạn!'
+                              : 'Còn $remainingToMilestone ngày nữa — hãy lưu lại kỉ niệm nhé',
+                          style: textTheme.bodyMedium?.copyWith(fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
