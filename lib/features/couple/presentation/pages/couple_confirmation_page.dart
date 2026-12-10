@@ -14,10 +14,10 @@ class CoupleConfirmationPage extends StatefulWidget {
   const CoupleConfirmationPage({super.key});
 
   @override
-  State<StatefulWidget> createState() => _coupleConfirmationPageState();
+  State<StatefulWidget> createState() => _CoupleConfirmationPageState();
 }
 
-class _coupleConfirmationPageState extends State<CoupleConfirmationPage> {
+class _CoupleConfirmationPageState extends State<CoupleConfirmationPage> {
   bool isLoading = false;
 
   List<Invitation> invitations = [];
@@ -70,10 +70,11 @@ class _coupleConfirmationPageState extends State<CoupleConfirmationPage> {
         invitations = [];
       });
     } finally {
-      if (!mounted) return;
-      setState(() {
-        isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
@@ -135,7 +136,7 @@ class _coupleConfirmationPageState extends State<CoupleConfirmationPage> {
                 ),
               )
             else
-              ...invitations.map((invitation) => _buildContent(invitation)).toList(),
+              ...invitations.map((invitation) => _buildContent(invitation)),
           ],
         ),
       ),
@@ -149,7 +150,7 @@ class _coupleConfirmationPageState extends State<CoupleConfirmationPage> {
         borderRadius: BorderRadius.circular(15),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.3),
+            color: Colors.grey.withValues(alpha: 0.3),
             blurRadius: 5,
             offset: const Offset(0, 3),
           ),
@@ -199,6 +200,7 @@ class _coupleConfirmationPageState extends State<CoupleConfirmationPage> {
                       );
                       _fetchInvitations();
                     } on DioException catch (e) {
+                      if (!mounted) return;
                       if (e.response?.statusCode == 400) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Lời mời đã hết hạn')),
@@ -211,11 +213,11 @@ class _coupleConfirmationPageState extends State<CoupleConfirmationPage> {
                       }
                     }
                   },
-                  child: Text('Từ Chối'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey.shade500,
                     foregroundColor: Colors.white,
                   ),
+                  child: const Text('Từ Chối'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -230,6 +232,7 @@ class _coupleConfirmationPageState extends State<CoupleConfirmationPage> {
                         context.pop(true);
                       }
                     } on DioException catch (e) {
+                      if (!mounted) return;
                       if (e.response?.statusCode == 400) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Lời mời đã hết hạn')),
@@ -242,11 +245,11 @@ class _coupleConfirmationPageState extends State<CoupleConfirmationPage> {
                       }
                     }
                   },
-                  child: const Text('Đồng Ý'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.pink,
                     foregroundColor: Colors.white,
                   ),
+                  child: const Text('Đồng Ý'),
                 ),
               ),
             ],

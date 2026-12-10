@@ -192,7 +192,7 @@ class _CoupleScanPageState extends State<CoupleScanPage>
                                     right: 0,
                                     child: Container(
                                       height: 3,
-                                      color: Colors.black.withOpacity(0.5),
+                                      color: Colors.black.withValues(alpha: 0.5),
                                     ),
                                   );
                                 },

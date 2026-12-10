@@ -42,15 +42,15 @@ class _PartnerInfoPageState extends State<PartnerInfoPage>
     );
   }
 
-  Widget _NamePill({required String name}) {
+  Widget _namePill({required String name}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.88),
+        color: Colors.white.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -191,7 +191,7 @@ class _PartnerInfoPageState extends State<PartnerInfoPage>
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              _NamePill(name: widget.userFullName),
+                              _namePill(name: widget.userFullName),
                             ],
                           ),
                         ),
@@ -222,7 +222,9 @@ class _PartnerInfoPageState extends State<PartnerInfoPage>
                                       shape: BoxShape.circle,
                                       boxShadow: [
                                         BoxShadow(
-                                          color: Colors.black.withOpacity(0.08),
+                                          color: Colors.black.withValues(
+                                            alpha: 0.08,
+                                          ),
                                           blurRadius: 16,
                                           offset: const Offset(0, 6),
                                         ),
@@ -256,7 +258,7 @@ class _PartnerInfoPageState extends State<PartnerInfoPage>
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              _NamePill(name: widget.partnerName),
+                              _namePill(name: widget.partnerName),
                             ],
                           ),
                         ),
@@ -270,11 +272,11 @@ class _PartnerInfoPageState extends State<PartnerInfoPage>
                         vertical: 34,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.92),
+                        color: Colors.white.withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(28),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.06),
+                            color: Colors.black.withValues(alpha: 0.06),
                             blurRadius: 24,
                             offset: const Offset(0, 10),
                           ),
@@ -335,11 +337,11 @@ class _PartnerInfoPageState extends State<PartnerInfoPage>
                               vertical: 18,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.75),
+                              color: Colors.white.withValues(alpha: 0.75),
                               borderRadius: BorderRadius.circular(18),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.04),
+                                  color: Colors.black.withValues(alpha: 0.04),
                                   blurRadius: 14,
                                   offset: const Offset(0, 6),
                                 ),
@@ -373,11 +375,11 @@ class _PartnerInfoPageState extends State<PartnerInfoPage>
                               vertical: 18,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.75),
+                              color: Colors.white.withValues(alpha: 0.75),
                               borderRadius: BorderRadius.circular(18),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.04),
+                                  color: Colors.black.withValues(alpha: 0.04),
                                   blurRadius: 14,
                                   offset: const Offset(0, 6),
                                 ),
@@ -418,7 +420,9 @@ class _PartnerInfoPageState extends State<PartnerInfoPage>
                           // ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF9B4A7A).withOpacity(0.28),
+                              color: const Color(
+                                0xFF9B4A7A,
+                              ).withValues(alpha: 0.28),
                               blurRadius: 18,
                               offset: const Offset(0, 10),
                             ),
@@ -426,19 +430,21 @@ class _PartnerInfoPageState extends State<PartnerInfoPage>
                         ),
                         child: ElevatedButton(
                           onPressed: () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            final router = GoRouter.of(context);
                             try {
                               await _postCreateCouple(widget.partnerCode);
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                messenger.showSnackBar(
                                   SnackBar(
                                     content: Text("Đã gửi yêu cầu kết nối!"),
                                   ),
                                 );
-                                context.go(AppRoutePaths.coupleCode);
+                                router.go(AppRoutePaths.coupleCode);
                               }
-                            } on DioException catch (e) {
+                            } on DioException {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                messenger.showSnackBar(
                                   SnackBar(
                                     content: Text("Lỗi khi kết nối server"),
                                   ),
@@ -482,7 +488,7 @@ class _PartnerInfoPageState extends State<PartnerInfoPage>
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(28),
                           ),
-                          backgroundColor: Colors.white.withOpacity(0.45),
+                          backgroundColor: Colors.white.withValues(alpha: 0.45),
                         ),
                         child: Text(
                           'Không phải người đó? Thử lại',

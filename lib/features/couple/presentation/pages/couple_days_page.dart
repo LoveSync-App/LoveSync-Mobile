@@ -179,15 +179,15 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
     super.dispose();
   }
 
-  Widget _NamePill({required String name}) {
+  Widget _namePill({required String name}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.88),
+        color: Colors.white.withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -231,20 +231,18 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                         Expanded(
                           child: Skeletonizer(
                             enabled: isLoading,
-                            child: Container(
-                              child: Column(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 50,
-                                    backgroundImage: NetworkImage(
-                                      // "https://i.pravatar.cc/150?img=3",
-                                      userAvatar,
-                                    ),
+                            child: Column(
+                              children: [
+                                CircleAvatar(
+                                  radius: 50,
+                                  backgroundImage: NetworkImage(
+                                    // "https://i.pravatar.cc/150?img=3",
+                                    userAvatar,
                                   ),
-                                  const SizedBox(height: 8),
-                                  _NamePill(name: userName),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(height: 8),
+                                _namePill(name: userName),
+                              ],
                             ),
                           ),
                         ),
@@ -266,20 +264,18 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                         Expanded(
                           child: Skeletonizer(
                             enabled: isLoading,
-                            child: Container(
-                              child: Column(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 50,
-                                    backgroundImage: NetworkImage(
-                                      // "https://i.pravatar.cc/150?img=3",
-                                      partnerAvatar,
-                                    ),
+                            child: Column(
+                              children: [
+                                CircleAvatar(
+                                  radius: 50,
+                                  backgroundImage: NetworkImage(
+                                    // "https://i.pravatar.cc/150?img=3",
+                                    partnerAvatar,
                                   ),
-                                  const SizedBox(height: 8),
-                                  _NamePill(name: partnerName),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(height: 8),
+                                _namePill(name: partnerName),
+                              ],
                             ),
                           ),
                         ),
@@ -298,10 +294,10 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                             height: 400,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.white.withOpacity(0.88),
+                              color: Colors.white.withValues(alpha: 0.88),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.04),
+                                  color: Colors.black.withValues(alpha: 0.04),
                                   blurRadius: 10,
                                   offset: const Offset(0, 4),
                                 ),
@@ -313,7 +309,7 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                                 const Text("Ngày yêu nhau"),
                                 const SizedBox(height: 8),
                                 Text(
-                                  "${days} ngày",
+                                  "$days ngày",
                                   style: const TextStyle(
                                     fontSize: 32,
                                     fontWeight: FontWeight.w700,

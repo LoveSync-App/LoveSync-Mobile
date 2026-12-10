@@ -25,7 +25,6 @@ class _CoupleCodePageState extends State<CoupleCodePage> {
   late final GetMyCoupleCode _getMyCoupleCode;
   late final GetPartnerByCode _getPartnerByCode;
   late final GetUserInfo _getUserInfo;
-  late final CoupleRemoteDatasource _coupleRemoteDatasource;
   late final ScrollController _scrollController;
   final TextEditingController _manualCodeController = TextEditingController();
   final GlobalKey _shareButtonKey = GlobalKey();
@@ -36,7 +35,6 @@ class _CoupleCodePageState extends State<CoupleCodePage> {
     _scrollController = ScrollController();
     final dio = context.read<DioClient>().dio;
     final coupleRepository = CoupleRepositoryImpl(CoupleRemoteDatasource(dio));
-    _coupleRemoteDatasource = CoupleRemoteDatasource(dio);
     _getMyCoupleCode = GetMyCoupleCode(coupleRepository);
     _getPartnerByCode = GetPartnerByCode(coupleRepository);
     _getUserInfo = GetUserInfo(UserRepositoryImpl(UserRemoteDatasource(dio)));
