@@ -196,45 +196,79 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
     return nextYear < nextHundred ? nextYear : nextHundred;
   }
 
-  Widget _avatarBadge({required String avatarUrl, required String name}) {
+  Widget _avatarBadge({
+    required LoveSyncColors colors,
+    required String avatarUrl,
+    required String name,
+  }) {
+    final trimmedName = name.trim();
+    final initial = trimmedName.isNotEmpty
+        ? trimmedName.characters.first.toUpperCase()
+        : '?';
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
+          width: 78,
+          height: 78,
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
+            color: colors.surface,
             shape: BoxShape.circle,
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.85),
+              color: colors.primaryRose.withValues(alpha: 0.42),
               width: 2,
             ),
           ),
-          child: CircleAvatar(
-            radius: 36,
-            backgroundColor: Colors.white.withValues(alpha: 0.2),
-            backgroundImage: avatarUrl.isNotEmpty
-                ? NetworkImage(avatarUrl)
-                : null,
-            child: avatarUrl.isEmpty
-                ? const Icon(Icons.person_rounded, color: Colors.white, size: 32)
-                : null,
+          child: ClipOval(
+            child: avatarUrl.isNotEmpty
+                ? Image.network(
+                    avatarUrl,
+                    fit: BoxFit.cover,
+                    cacheWidth: 220,
+                    errorBuilder: (_, _, _) => Container(
+                      color: colors.primaryRoseSoft,
+                      alignment: Alignment.center,
+                      child: Text(
+                        initial,
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: colors.primaryRoseDeep,
+                        ),
+                      ),
+                    ),
+                  )
+                : Container(
+                    color: colors.primaryRoseSoft,
+                    alignment: Alignment.center,
+                    child: Text(
+                      initial,
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: colors.primaryRoseDeep,
+                      ),
+                    ),
+                  ),
           ),
         ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.2),
+            color: colors.primaryRoseSoft,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(
-            name.isEmpty ? '...' : name,
+            trimmedName.isEmpty ? '...' : trimmedName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+            style: TextStyle(
+              color: colors.ink,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -301,6 +335,7 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
   Widget build(BuildContext context) {
     final colors = context.loveColors;
     final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -326,15 +361,22 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
                 decoration: BoxDecoration(
-                  gradient: colors.loveGradient,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [colors.surfaceWarm, colors.surface],
+                  ),
                   borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.primaryRose.withValues(alpha: 0.25),
-                      blurRadius: 24,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
+                  border: Border.all(color: colors.border),
+                  boxShadow: isDark
+                      ? const []
+                      : [
+                          BoxShadow(
+                            color: colors.primaryRose.withValues(alpha: 0.08),
+                            blurRadius: 22,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
                 ),
                 child: Column(
                   children: [
@@ -343,6 +385,7 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                       children: [
                         Expanded(
                           child: _avatarBadge(
+                            colors: colors,
                             avatarUrl: userAvatar,
                             name: userName,
                           ),
@@ -358,13 +401,13 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                                   width: 46,
                                   height: 46,
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.22),
+                                    gradient: colors.loveGradient,
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
                                     Icons.favorite_rounded,
                                     color: Colors.white,
-                                    size: 24,
+                                    size: 22,
                                   ),
                                 ),
                               );
@@ -373,6 +416,7 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                         ),
                         Expanded(
                           child: _avatarBadge(
+                            colors: colors,
                             avatarUrl: partnerAvatar,
                             name: partnerName,
                           ),
@@ -385,7 +429,7 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                       style: textTheme.displayLarge?.copyWith(
                         fontSize: 56,
                         height: 1.0,
-                        color: Colors.white,
+                        color: colors.primaryRose,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -393,7 +437,7 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                     Text(
                       'ngày bên nhau',
                       style: textTheme.titleMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.92),
+                        color: colors.inkMuted,
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -402,9 +446,9 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                       child: LinearProgressIndicator(
                         value: progress.clamp(0.0, 1.0),
                         minHeight: 7,
-                        backgroundColor: Colors.white.withValues(alpha: 0.25),
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          Colors.white,
+                        backgroundColor: colors.primaryRoseSoft,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          colors.primaryRose,
                         ),
                       ),
                     ),
@@ -415,11 +459,11 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                         Text(
                           '${(progress * 100).toStringAsFixed(0)}% $yearLabel',
                           style: textTheme.labelSmall?.copyWith(
-                            color: Colors.white.withValues(alpha: 0.88),
+                            color: colors.inkMuted,
                           ),
                         ),
                         Material(
-                          color: Colors.white.withValues(alpha: 0.2),
+                          color: colors.primaryRoseSoft,
                           borderRadius: BorderRadius.circular(999),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(999),
@@ -433,18 +477,18 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (isSavingStartDate)
-                                    const SizedBox.square(
+                                    SizedBox.square(
                                       dimension: 14,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
+                                        color: colors.primaryRoseDeep,
                                       ),
                                     )
                                   else
-                                    const Icon(
+                                    Icon(
                                       Icons.edit_calendar_outlined,
                                       size: 14,
-                                      color: Colors.white,
+                                      color: colors.primaryRoseDeep,
                                     ),
                                   const SizedBox(width: 6),
                                   Text(
@@ -453,8 +497,8 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
                                         : DateFormat(
                                             'dd/MM/yyyy',
                                           ).format(startDate!),
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: colors.primaryRoseDeep,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
