@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:livekit_client/livekit_client.dart';
+import 'package:lovesync_mobile/core/constants/api_constants.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/call/domain/entities/call_session.dart';
 import 'package:lovesync_mobile/features/call/presentation/providers/call_provider.dart';
 import 'package:provider/provider.dart';
@@ -275,152 +279,220 @@ class _CallOverlayState extends State<CallOverlay> {
       return _buildVideoCallScreen(provider);
     }
 
+    final colors = context.loveColors;
     final isIncoming = provider.phase == CallPhase.incoming;
     final isOngoing = provider.phase == CallPhase.ongoing;
-    final partnerName = provider.partnerName.isEmpty
+    final isRinging =
+        provider.phase == CallPhase.incoming ||
+        provider.phase == CallPhase.outgoing ||
+        provider.phase == CallPhase.starting;
+    final partnerName = provider.partnerName.trim().isEmpty
         ? 'Người ấy'
-        : provider.partnerName;
+        : provider.partnerName.trim();
+    final resolvedAvatar = ApiConstants.resolveMediaUrl(provider.partnerAvatar);
 
     return PopScope(
       canPop: false,
       child: Material(
-        color: const Color(0xFF2E1320),
-        child: SafeArea(
-          child: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF5D263B), Color(0xFF210D16)],
+        color: const Color(0xFF170F16),
+        child: Stack(
+          children: [
+            // Romantic deep berry gradient canvas
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFF341628),
+                      Color(0xFF1A0F18),
+                      Color(0xFF120911),
+                    ],
+                  ),
+                ),
               ),
             ),
-            padding: const EdgeInsets.fromLTRB(28, 54, 28, 42),
-            child: Column(
-              children: [
-                Text(
-                  _statusLabel(provider.phase),
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 34),
-                CircleAvatar(
-                  radius: 68,
-                  backgroundColor: Colors.white.withValues(alpha: 0.12),
-                  backgroundImage: provider.partnerAvatar.isEmpty
-                      ? null
-                      : NetworkImage(provider.partnerAvatar),
-                  child: provider.partnerAvatar.isEmpty
-                      ? const Icon(Icons.person, size: 70, color: Colors.white)
-                      : null,
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  partnerName,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ValueListenableBuilder<Duration>(
-                  valueListenable: _durationNotifier,
-                  builder: (_, duration, _) => Text(
-                    isOngoing ? _formatDuration(duration) : 'Cuộc gọi thoại',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.72),
-                      fontSize: 16,
+            // Soft radial rose aura behind avatar
+            Positioned(
+              top: 110,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Container(
+                  width: 300,
+                  height: 300,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        colors.primaryRose.withValues(alpha: 0.28),
+                        Colors.transparent,
+                      ],
                     ),
                   ),
                 ),
-                if (_isConnectingMedia) ...[
-                  const SizedBox(height: 20),
-                  const CircularProgressIndicator(color: Colors.white),
-                ],
-                if (_mediaError != null || provider.errorMessage != null) ...[
-                  const SizedBox(height: 20),
-                  Text(
-                    _mediaError ?? provider.errorMessage!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Color(0xFFFFB4B4)),
-                  ),
-                ],
-                const Spacer(),
-                if (isIncoming)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _CallAction(
-                        icon: Icons.call_end,
-                        label: 'Từ chối',
-                        color: const Color(0xFFE14A55),
-                        onPressed: provider.rejectIncomingCall,
-                      ),
-                      _CallAction(
-                        icon: Icons.call,
-                        label: 'Trả lời',
-                        color: const Color(0xFF44B86A),
-                        onPressed: provider.acceptIncomingCall,
-                      ),
-                    ],
-                  )
-                else ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _CallAction(
-                        icon: _isMicrophoneEnabled ? Icons.mic : Icons.mic_off,
-                        label: _isMicrophoneEnabled ? 'Tắt mic' : 'Bật mic',
-                        color: Colors.white.withValues(alpha: 0.16),
-                        onPressed: _room == null ? null : _toggleMicrophone,
-                      ),
-                      _CallAction(
-                        icon: _isSpeakerEnabled
-                            ? Icons.volume_up
-                            : Icons.volume_down,
-                        label: 'Loa ngoài',
-                        color: _isSpeakerEnabled
-                            ? const Color(0xFFA03B56)
-                            : Colors.white.withValues(alpha: 0.16),
-                        onPressed: _room == null ? null : _toggleSpeaker,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 34),
-                  _CallAction(
-                    icon: Icons.call_end,
-                    label: provider.phase == CallPhase.outgoing
-                        ? 'Hủy'
-                        : 'Kết thúc',
-                    color: const Color(0xFFE14A55),
-                    onPressed: provider.hangUp,
-                  ),
-                ],
-              ],
+              ),
             ),
-          ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+                child: Column(
+                  children: [
+                    // Top status pill
+                    _CallGlassPill(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: isOngoing
+                                  ? colors.successSage
+                                  : colors.primaryRose,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _statusLabel(provider.phase),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            size: 13,
+                            color: Colors.white.withValues(alpha: 0.65),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(flex: 2),
+                    _PulsingCallAvatar(
+                      avatarUrl: resolvedAvatar,
+                      displayName: partnerName,
+                      pulsing: isRinging,
+                      accentColor: colors.primaryRose,
+                      radius: 62,
+                    ),
+                    const SizedBox(height: 28),
+                    Text(
+                      partnerName,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ValueListenableBuilder<Duration>(
+                      valueListenable: _durationNotifier,
+                      builder: (_, duration, _) => Text(
+                        isOngoing
+                            ? _formatDuration(duration)
+                            : 'Cuộc gọi thoại LoveSync',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.72),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                    if (_isConnectingMedia) ...[
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: colors.primaryRose,
+                        ),
+                      ),
+                    ],
+                    if (_mediaError != null ||
+                        provider.errorMessage != null) ...[
+                      const SizedBox(height: 18),
+                      _CallErrorBanner(
+                        message: _mediaError ?? provider.errorMessage!,
+                      ),
+                    ],
+                    const Spacer(flex: 3),
+                    if (isIncoming)
+                      _IncomingCallControls(
+                        isVideo: false,
+                        onReject: provider.rejectIncomingCall,
+                        onAccept: provider.acceptIncomingCall,
+                      )
+                    else
+                      _CallGlassDock(
+                        children: [
+                          _DockActionButton(
+                            icon: _isMicrophoneEnabled
+                                ? Icons.mic_rounded
+                                : Icons.mic_off_rounded,
+                            label: _isMicrophoneEnabled ? 'Mic' : 'Đã tắt',
+                            active: !_isMicrophoneEnabled,
+                            activeColor: colors.primaryRose,
+                            onPressed: _room == null ? null : _toggleMicrophone,
+                          ),
+                          _DockActionButton(
+                            icon: _isSpeakerEnabled
+                                ? Icons.volume_up_rounded
+                                : Icons.volume_down_rounded,
+                            label: 'Loa ngoài',
+                            active: _isSpeakerEnabled,
+                            activeColor: colors.primaryRose,
+                            onPressed: _room == null ? null : _toggleSpeaker,
+                          ),
+                          _DockActionButton(
+                            icon: Icons.call_end_rounded,
+                            label: provider.phase == CallPhase.outgoing
+                                ? 'Hủy'
+                                : 'Kết thúc',
+                            solidColor: const Color(0xFFE53955),
+                            onPressed: provider.hangUp,
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildVideoCallScreen(CallProvider provider) {
+    final colors = context.loveColors;
     final isIncoming = provider.phase == CallPhase.incoming;
     final isOngoing = provider.phase == CallPhase.ongoing;
-    final partnerName = provider.partnerName.isEmpty
+    final isRinging =
+        provider.phase == CallPhase.incoming ||
+        provider.phase == CallPhase.outgoing ||
+        provider.phase == CallPhase.starting;
+    final partnerName = provider.partnerName.trim().isEmpty
         ? 'Người ấy'
-        : provider.partnerName;
+        : provider.partnerName.trim();
+    final resolvedAvatar = ApiConstants.resolveMediaUrl(provider.partnerAvatar);
     final remoteTrack = _remoteCameraTrack();
     final localTrack = _localCameraTrack();
 
     return PopScope(
       canPop: false,
       child: Material(
-        color: const Color(0xFF171117),
+        color: const Color(0xFF140B13),
         child: Stack(
           children: [
             Positioned.fill(
@@ -430,12 +502,17 @@ class _CallOverlayState extends State<CallOverlay> {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Color(0xFF5D263B), Color(0xFF170B11)],
+                          colors: [
+                            Color(0xFF341628),
+                            Color(0xFF1A0F18),
+                            Color(0xFF120911),
+                          ],
                         ),
                       ),
                     )
                   : VideoTrackRenderer(remoteTrack, fit: VideoViewFit.cover),
             ),
+            // Subtle top & bottom gradient scrims for crisp readability
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -443,152 +520,157 @@ class _CallOverlayState extends State<CallOverlay> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.black.withValues(alpha: 0.42),
+                      Colors.black.withValues(alpha: 0.52),
                       Colors.transparent,
-                      Colors.black.withValues(alpha: 0.62),
+                      Colors.black.withValues(alpha: 0.68),
                     ],
-                    stops: const [0, 0.45, 1],
+                    stops: const [0, 0.42, 1],
                   ),
                 ),
               ),
             ),
             SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 34),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 child: Column(
                   children: [
-                    Text(
-                      _statusLabel(provider.phase),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                    // Top floating partner & timer pill
+                    _CallGlassPill(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 9,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      partnerName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    ValueListenableBuilder<Duration>(
-                      valueListenable: _durationNotifier,
-                      builder: (_, duration, _) => Text(
-                        isOngoing
-                            ? _formatDuration(duration)
-                            : 'Cuộc gọi video',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.78),
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: isOngoing
+                                  ? colors.successSage
+                                  : colors.primaryRose,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              partnerName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ValueListenableBuilder<Duration>(
+                            valueListenable: _durationNotifier,
+                            builder: (_, duration, _) => Text(
+                              isOngoing
+                                  ? _formatDuration(duration)
+                                  : _statusLabel(provider.phase),
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.78),
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     if (remoteTrack == null) ...[
                       const Spacer(),
-                      CircleAvatar(
-                        radius: 58,
-                        backgroundColor: Colors.white.withValues(alpha: 0.14),
-                        backgroundImage: provider.partnerAvatar.isEmpty
-                            ? null
-                            : NetworkImage(provider.partnerAvatar),
-                        child: provider.partnerAvatar.isEmpty
-                            ? const Icon(
-                                Icons.person,
-                                size: 62,
-                                color: Colors.white,
-                              )
-                            : null,
+                      _PulsingCallAvatar(
+                        avatarUrl: resolvedAvatar,
+                        displayName: partnerName,
+                        pulsing: isRinging,
+                        accentColor: colors.primaryRose,
+                        radius: 56,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
                       Text(
                         isIncoming
                             ? 'Cuộc gọi video đến'
-                            : 'Đang chờ người ấy tham gia…',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
+                            : 'Đang chờ người ấy bật camera…',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
                     const Spacer(),
                     if (_isConnectingMedia)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 18),
-                        child: CircularProgressIndicator(color: Colors.white),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: colors.primaryRose,
+                          ),
+                        ),
                       ),
                     if (_mediaError != null || provider.errorMessage != null)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 18),
-                        child: Text(
-                          _mediaError ?? provider.errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Color(0xFFFFB4B4)),
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _CallErrorBanner(
+                          message: _mediaError ?? provider.errorMessage!,
                         ),
                       ),
                     if (isIncoming)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          _CallAction(
-                            icon: Icons.call_end,
-                            label: 'Từ chối',
-                            color: const Color(0xFFE14A55),
-                            onPressed: provider.rejectIncomingCall,
-                          ),
-                          _CallAction(
-                            icon: Icons.videocam,
-                            label: 'Trả lời',
-                            color: const Color(0xFF44B86A),
-                            onPressed: provider.acceptIncomingCall,
-                          ),
-                        ],
+                      _IncomingCallControls(
+                        isVideo: true,
+                        onReject: provider.rejectIncomingCall,
+                        onAccept: provider.acceptIncomingCall,
                       )
-                    else ...[
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    else
+                      _CallGlassDock(
                         children: [
-                          _CallAction(
+                          _DockActionButton(
                             icon: _isMicrophoneEnabled
-                                ? Icons.mic
-                                : Icons.mic_off,
-                            label: _isMicrophoneEnabled ? 'Tắt mic' : 'Bật mic',
-                            color: Colors.white.withValues(alpha: 0.18),
+                                ? Icons.mic_rounded
+                                : Icons.mic_off_rounded,
+                            label: _isMicrophoneEnabled ? 'Mic' : 'Tắt mic',
+                            active: !_isMicrophoneEnabled,
+                            activeColor: colors.primaryRose,
                             onPressed: _room == null ? null : _toggleMicrophone,
                           ),
-                          _CallAction(
+                          _DockActionButton(
                             icon: _isCameraEnabled
-                                ? Icons.videocam
-                                : Icons.videocam_off,
-                            label: _isCameraEnabled
-                                ? 'Tắt camera'
-                                : 'Bật camera',
-                            color: Colors.white.withValues(alpha: 0.18),
+                                ? Icons.videocam_rounded
+                                : Icons.videocam_off_rounded,
+                            label: _isCameraEnabled ? 'Camera' : 'Tắt cam',
+                            active: !_isCameraEnabled,
+                            activeColor: colors.primaryRose,
                             onPressed: _room == null ? null : _toggleCamera,
                           ),
-                          _CallAction(
-                            icon: Icons.cameraswitch,
-                            label: 'Đổi camera',
-                            color: Colors.white.withValues(alpha: 0.18),
+                          _DockActionButton(
+                            icon: Icons.cameraswitch_rounded,
+                            label: 'Đổi cam',
                             onPressed: _room == null || !_isCameraEnabled
                                 ? null
                                 : _switchCamera,
                           ),
+                          _DockActionButton(
+                            icon: Icons.call_end_rounded,
+                            label: provider.phase == CallPhase.outgoing
+                                ? 'Hủy'
+                                : 'Kết thúc',
+                            solidColor: const Color(0xFFE53955),
+                            onPressed: provider.hangUp,
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 26),
-                      _CallAction(
-                        icon: Icons.call_end,
-                        label: provider.phase == CallPhase.outgoing
-                            ? 'Hủy'
-                            : 'Kết thúc',
-                        color: const Color(0xFFE14A55),
-                        onPressed: provider.hangUp,
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -597,29 +679,25 @@ class _CallOverlayState extends State<CallOverlay> {
               SafeArea(
                 child: Align(
                   alignment: Alignment.topRight,
-                  child: Container(
-                    width: 112,
-                    height: 158,
-                    margin: const EdgeInsets.only(top: 104, right: 16),
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.75),
-                        width: 2,
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Colors.black38,
-                          blurRadius: 12,
-                          offset: Offset(0, 5),
+                  child: GestureDetector(
+                    onTap: _switchCamera,
+                    child: Container(
+                      width: 108,
+                      height: 152,
+                      margin: const EdgeInsets.only(top: 72, right: 16),
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.45),
+                          width: 1.8,
                         ),
-                      ],
-                    ),
-                    child: VideoTrackRenderer(
-                      localTrack,
-                      fit: VideoViewFit.cover,
+                      ),
+                      child: VideoTrackRenderer(
+                        localTrack,
+                        fit: VideoViewFit.cover,
+                      ),
                     ),
                   ),
                 ),
@@ -676,43 +754,312 @@ class _CallOverlayState extends State<CallOverlay> {
   }
 }
 
-class _CallAction extends StatelessWidget {
-  const _CallAction({
+class _CallGlassPill extends StatelessWidget {
+  const _CallGlassPill({
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.18),
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _CallErrorBanner extends StatelessWidget {
+  const _CallErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE53955).withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: const Color(0xFFFF9AA9).withValues(alpha: 0.4),
+        ),
+      ),
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: Color(0xFFFFD1D8),
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+class _PulsingCallAvatar extends StatefulWidget {
+  const _PulsingCallAvatar({
+    required this.avatarUrl,
+    required this.displayName,
+    required this.pulsing,
+    required this.accentColor,
+    required this.radius,
+  });
+
+  final String avatarUrl;
+  final String displayName;
+  final bool pulsing;
+  final Color accentColor;
+  final double radius;
+
+  @override
+  State<_PulsingCallAvatar> createState() => _PulsingCallAvatarState();
+}
+
+class _PulsingCallAvatarState extends State<_PulsingCallAvatar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1800),
+    );
+    if (widget.pulsing) _controller.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PulsingCallAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.pulsing && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!widget.pulsing && _controller.isAnimating) {
+      _controller.stop();
+      _controller.reset();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = widget.radius * 2 + 44;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (widget.pulsing)
+            AnimatedBuilder(
+              animation: _controller,
+              builder: (_, _) {
+                final t = _controller.value;
+                return Container(
+                  width: widget.radius * 2 + (44 * t),
+                  height: widget.radius * 2 + (44 * t),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: widget.accentColor.withValues(
+                        alpha: (1 - t) * 0.65,
+                      ),
+                      width: 2.2,
+                    ),
+                  ),
+                );
+              },
+            ),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.35),
+                width: 2,
+              ),
+            ),
+            child: CircleAvatar(
+              radius: widget.radius,
+              backgroundColor: widget.accentColor.withValues(alpha: 0.25),
+              backgroundImage: widget.avatarUrl.isEmpty
+                  ? null
+                  : NetworkImage(widget.avatarUrl),
+              child: widget.avatarUrl.isEmpty
+                  ? Text(
+                      widget.displayName.characters.first.toUpperCase(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 42,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CallGlassDock extends StatelessWidget {
+  const _CallGlassDock({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(32),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.18),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: children,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IncomingCallControls extends StatelessWidget {
+  const _IncomingCallControls({
+    required this.isVideo,
+    required this.onReject,
+    required this.onAccept,
+  });
+
+  final bool isVideo;
+  final Future<void> Function() onReject;
+  final Future<void> Function() onAccept;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        _DockActionButton(
+          icon: Icons.call_end_rounded,
+          label: 'Từ chối',
+          solidColor: const Color(0xFFE53955),
+          buttonSize: 66,
+          onPressed: onReject,
+        ),
+        _DockActionButton(
+          icon: isVideo ? Icons.videocam_rounded : Icons.call_rounded,
+          label: 'Trả lời',
+          solidColor: const Color(0xFF2EAD74),
+          buttonSize: 66,
+          onPressed: onAccept,
+        ),
+      ],
+    );
+  }
+}
+
+class _DockActionButton extends StatelessWidget {
+  const _DockActionButton({
     required this.icon,
     required this.label,
-    required this.color,
     required this.onPressed,
+    this.active = false,
+    this.activeColor,
+    this.solidColor,
+    this.buttonSize = 56,
   });
 
   final IconData icon;
   final String label;
-  final Color color;
   final Future<void> Function()? onPressed;
+  final bool active;
+  final Color? activeColor;
+  final Color? solidColor;
+  final double buttonSize;
 
   @override
   Widget build(BuildContext context) {
+    final bgColor = solidColor != null
+        ? solidColor!
+        : active
+        ? (activeColor ?? const Color(0xFFEC3B76))
+        : Colors.white.withValues(alpha: 0.16);
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton.filled(
-          onPressed: onPressed == null
-              ? null
-              : () async {
-                  try {
-                    await onPressed!();
-                  } catch (_) {
-                    // The provider exposes an error message in the call UI.
-                  }
-                },
-          style: IconButton.styleFrom(
-            backgroundColor: color,
-            disabledBackgroundColor: Colors.white.withValues(alpha: 0.08),
-            minimumSize: const Size(66, 66),
+        Material(
+          color: onPressed == null
+              ? Colors.white.withValues(alpha: 0.08)
+              : bgColor,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed == null
+                ? null
+                : () async {
+                    HapticFeedback.selectionClick();
+                    try {
+                      await onPressed!();
+                    } catch (_) {
+                      // The provider exposes an error message in the call UI.
+                    }
+                  },
+            child: SizedBox(
+              width: buttonSize,
+              height: buttonSize,
+              child: Icon(
+                icon,
+                color: onPressed == null
+                    ? Colors.white.withValues(alpha: 0.4)
+                    : Colors.white,
+                size: buttonSize >= 64 ? 28 : 24,
+              ),
+            ),
           ),
-          icon: Icon(icon, color: Colors.white, size: 30),
         ),
-        const SizedBox(height: 9),
-        Text(label, style: const TextStyle(color: Colors.white)),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.88),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ],
     );
   }
