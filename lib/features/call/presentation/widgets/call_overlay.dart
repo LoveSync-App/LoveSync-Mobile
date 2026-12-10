@@ -27,12 +27,15 @@ class _CallOverlayState extends State<CallOverlay> {
   bool _isUsingFrontCamera = true;
   String? _mediaError;
   Timer? _durationTimer;
-  Duration _duration = Duration.zero;
+  final ValueNotifier<Duration> _durationNotifier = ValueNotifier<Duration>(
+    Duration.zero,
+  );
 
   @override
   void dispose() {
     _connectGeneration++;
     _durationTimer?.cancel();
+    _durationNotifier.dispose();
     unawaited(_disposeRoom());
     super.dispose();
   }
@@ -86,14 +89,16 @@ class _CallOverlayState extends State<CallOverlay> {
 
   void _synchronizeTimer(CallPhase phase) {
     if (phase == CallPhase.ongoing && _durationTimer == null) {
-      _duration = Duration.zero;
+      _durationNotifier.value = Duration.zero;
       _durationTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() => _duration += const Duration(seconds: 1));
+        if (mounted) {
+          _durationNotifier.value += const Duration(seconds: 1);
+        }
       });
     } else if (phase != CallPhase.ongoing && _durationTimer != null) {
       _durationTimer?.cancel();
       _durationTimer = null;
-      _duration = Duration.zero;
+      _durationNotifier.value = Duration.zero;
     }
   }
 
@@ -322,11 +327,14 @@ class _CallOverlayState extends State<CallOverlay> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  isOngoing ? _formatDuration(_duration) : 'Cuộc gọi thoại',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    fontSize: 16,
+                ValueListenableBuilder<Duration>(
+                  valueListenable: _durationNotifier,
+                  builder: (_, duration, _) => Text(
+                    isOngoing ? _formatDuration(duration) : 'Cuộc gọi thoại',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.72),
+                      fontSize: 16,
+                    ),
                   ),
                 ),
                 if (_isConnectingMedia) ...[
@@ -468,10 +476,15 @@ class _CallOverlayState extends State<CallOverlay> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(
-                      isOngoing ? _formatDuration(_duration) : 'Cuộc gọi video',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.78),
+                    ValueListenableBuilder<Duration>(
+                      valueListenable: _durationNotifier,
+                      builder: (_, duration, _) => Text(
+                        isOngoing
+                            ? _formatDuration(duration)
+                            : 'Cuộc gọi video',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.78),
+                        ),
                       ),
                     ),
                     if (remoteTrack == null) ...[

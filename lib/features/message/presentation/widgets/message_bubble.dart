@@ -485,6 +485,7 @@ class _AttachmentPreviewState extends State<_AttachmentPreview> {
       child: Image.network(
         widget.url,
         width: 220,
+        cacheWidth: 720,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) => Container(
           width: 220,

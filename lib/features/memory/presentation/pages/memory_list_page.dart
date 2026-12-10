@@ -388,6 +388,7 @@ class _MemoryListPageState extends State<MemoryListPage> {
                 item.fileUrl,
                 height: 160,
                 width: double.infinity,
+                cacheWidth: 600,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) => Container(
                   width: double.infinity,
