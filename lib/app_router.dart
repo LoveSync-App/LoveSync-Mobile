@@ -33,7 +33,7 @@ class AppRouter {
 
   final AuthProvider _authProvider;
 
-  GoRouter get router => GoRouter(
+  late final GoRouter router = GoRouter(
     refreshListenable: _authProvider,
     initialLocation: AppRoutePaths.authLogin,
     routes: [

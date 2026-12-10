@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 class FirebaseGoogleIdentity {
@@ -15,12 +16,15 @@ class FirebaseGoogleIdentity {
 
 class GoogleAuthDatasource {
   GoogleAuthDatasource({FirebaseAuth? firebaseAuth, GoogleSignIn? googleSignIn})
-    : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+    : _firebaseAuthOverride = firebaseAuth,
       _googleSignIn = googleSignIn ?? GoogleSignIn.instance;
 
-  final FirebaseAuth _firebaseAuth;
+  final FirebaseAuth? _firebaseAuthOverride;
   final GoogleSignIn _googleSignIn;
   bool _initialized = false;
+
+  FirebaseAuth get _firebaseAuth =>
+      _firebaseAuthOverride ?? FirebaseAuth.instance;
 
   Future<FirebaseGoogleIdentity> signIn() async {
     if (!_initialized) {
@@ -69,7 +73,9 @@ class GoogleAuthDatasource {
   }
 
   Future<void> signOut() async {
-    await _firebaseAuth.signOut();
+    if (_firebaseAuthOverride != null || Firebase.apps.isNotEmpty) {
+      await _firebaseAuth.signOut();
+    }
     if (!_initialized) {
       await _googleSignIn.initialize();
       _initialized = true;

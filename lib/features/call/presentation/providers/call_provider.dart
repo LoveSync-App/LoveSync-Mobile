@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lovesync_mobile/features/call/data/datasources/call_socket_datasource.dart';
@@ -33,13 +34,22 @@ class CallProvider extends ChangeNotifier with WidgetsBindingObserver {
        _getActiveCall = getActiveCall,
        _issueCallToken = issueCallToken {
     WidgetsBinding.instance.addObserver(this);
-    _foregroundMessageSubscription = FirebaseMessaging.onMessage.listen(
-      _handlePushMessage,
-    );
-    _openedMessageSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
-      _handlePushMessage,
-    );
-    unawaited(_readInitialMessage());
+    _attachFirebaseMessagingListeners();
+  }
+
+  void _attachFirebaseMessagingListeners() {
+    if (Firebase.apps.isEmpty) return;
+    try {
+      _foregroundMessageSubscription = FirebaseMessaging.onMessage.listen(
+        _handlePushMessage,
+      );
+      _openedMessageSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
+        _handlePushMessage,
+      );
+      unawaited(_readInitialMessage());
+    } catch (error) {
+      debugPrint('Không thể gắn listener FCM cho cuộc gọi: $error');
+    }
   }
 
   final StartCall _startCallUsecase;
@@ -351,8 +361,13 @@ class CallProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _readInitialMessage() async {
-    final message = await FirebaseMessaging.instance.getInitialMessage();
-    if (message != null) _handlePushMessage(message);
+    if (Firebase.apps.isEmpty) return;
+    try {
+      final message = await FirebaseMessaging.instance.getInitialMessage();
+      if (message != null) _handlePushMessage(message);
+    } catch (error) {
+      debugPrint('Không thể đọc initial FCM message: $error');
+    }
   }
 
   void _handlePushMessage(RemoteMessage message) {
