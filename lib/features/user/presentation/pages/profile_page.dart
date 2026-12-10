@@ -626,35 +626,98 @@ class _ProfilePageState extends State<ProfilePage> {
               style: textTheme.bodyMedium?.copyWith(fontSize: 13),
             ),
             const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<ThemeMode>(
-                segments: const [
-                  ButtonSegment(
-                    value: ThemeMode.light,
-                    icon: Icon(Icons.light_mode_outlined, size: 18),
-                    label: Text('Sáng'),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: colors.surfaceWarm,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: colors.border),
+              ),
+              child: Row(
+                children: [
+                  _buildThemeOption(
+                    mode: ThemeMode.light,
+                    currentMode: themeProvider.themeMode,
+                    icon: Icons.light_mode_rounded,
+                    label: 'Sáng',
+                    colors: colors,
+                    onTap: () => themeProvider.setThemeMode(ThemeMode.light),
                   ),
-                  ButtonSegment(
-                    value: ThemeMode.dark,
-                    icon: Icon(Icons.dark_mode_outlined, size: 18),
-                    label: Text('Tối'),
+                  const SizedBox(width: 4),
+                  _buildThemeOption(
+                    mode: ThemeMode.dark,
+                    currentMode: themeProvider.themeMode,
+                    icon: Icons.dark_mode_rounded,
+                    label: 'Tối',
+                    colors: colors,
+                    onTap: () => themeProvider.setThemeMode(ThemeMode.dark),
                   ),
-                  ButtonSegment(
-                    value: ThemeMode.system,
-                    icon: Icon(Icons.brightness_auto_outlined, size: 18),
-                    label: Text('Hệ thống'),
+                  const SizedBox(width: 4),
+                  _buildThemeOption(
+                    mode: ThemeMode.system,
+                    currentMode: themeProvider.themeMode,
+                    icon: Icons.brightness_auto_rounded,
+                    label: 'Hệ thống',
+                    colors: colors,
+                    onTap: () => themeProvider.setThemeMode(ThemeMode.system),
                   ),
                 ],
-                selected: {themeProvider.themeMode},
-                onSelectionChanged: (selection) {
-                  if (selection.isNotEmpty) {
-                    themeProvider.setThemeMode(selection.first);
-                  }
-                },
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildThemeOption({
+    required ThemeMode mode,
+    required ThemeMode currentMode,
+    required IconData icon,
+    required String label,
+    required LoveSyncColors colors,
+    required VoidCallback onTap,
+  }) {
+    final selected = mode == currentMode;
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            decoration: BoxDecoration(
+              gradient: selected ? colors.loveGradient : null,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: 16,
+                    color: selected ? Colors.white : colors.inkMuted,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: selected ? Colors.white : colors.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
