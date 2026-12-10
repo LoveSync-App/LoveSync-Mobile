@@ -20,6 +20,9 @@ class CoupleShellScaffold extends StatefulWidget {
 
   const CoupleShellScaffold({super.key, required this.navigationShell});
 
+  /// Notifies child pages (e.g. CoupleDaysPage) whenever couple state becomes active.
+  static final ValueNotifier<int> coupleChangedSignal = ValueNotifier<int>(0);
+
   static Future<void> refreshCoupleState(BuildContext context) async {
     final state = context.findAncestorStateOfType<_CoupleShellScaffoldState>();
     if (state != null) {
@@ -61,20 +64,34 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
     _fetchCoupleData();
     _fetchPendingInvitations();
     _notificationSubscription = FcmInitializer.onNotification.listen((_) {
+      if (!mounted) return;
       setState(() {
         hasPendingNotification = true;
       });
+      _fetchPendingInvitations();
+      if (!isCouple) {
+        _fetchCoupleData();
+      }
     });
   }
 
   Future<void> _fetchCoupleData() async {
+    final wasCouple = isCouple;
     try {
       if (mounted) {
         setState(() => isLoading = true);
       }
       await _getMyCouple();
-      if (mounted) {
-        setState(() => isCouple = true);
+      if (!mounted) return;
+      setState(() => isCouple = true);
+      if (!wasCouple) {
+        CoupleShellScaffold.coupleChangedSignal.value++;
+      }
+      // If user is still sitting on the QR pairing screen after becoming a couple,
+      // redirect immediately to the Couple Days home dashboard.
+      final currentPath = GoRouterState.of(context).uri.path;
+      if (currentPath == AppRoutePaths.coupleCode) {
+        context.go(AppRoutePaths.coupleHome);
       }
     } on DioException catch (e) {
       if (!mounted) return;
@@ -120,6 +137,9 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
       _fetchPendingInvitations();
+      if (!isCouple) {
+        _fetchCoupleData();
+      }
     }
   }
 
@@ -239,12 +259,9 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
                   if (accepted != true || !mounted) return;
 
                   await _fetchCoupleData();
-                  if (mounted) {
-                    widget.navigationShell.goBranch(
-                      RouterIndex.home,
-                      initialLocation: true,
-                    );
-                  }
+                  if (!context.mounted) return;
+                  CoupleShellScaffold.coupleChangedSignal.value++;
+                  context.go(AppRoutePaths.coupleHome);
                 },
                 icon: pendingInvitationCount > 0 || hasPendingNotification
                     ? Badge(

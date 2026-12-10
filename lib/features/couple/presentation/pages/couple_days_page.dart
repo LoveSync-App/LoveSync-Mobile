@@ -10,6 +10,7 @@ import 'package:lovesync_mobile/features/couple/data/repositories/couple_reposit
 import 'package:lovesync_mobile/features/couple/domain/usecases/get_my_couple.dart';
 import 'package:lovesync_mobile/features/couple/domain/usecases/get_my_couple_days.dart';
 import 'package:lovesync_mobile/features/couple/domain/usecases/update_couple_start_date.dart';
+import 'package:lovesync_mobile/shared/widgets/couple_shell_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -171,11 +172,19 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
     _getMyCoupleDays = GetMyCoupleDays(repository);
     _updateCoupleStartDate = UpdateCoupleStartDate(repository);
 
+    CoupleShellScaffold.coupleChangedSignal.addListener(_onCoupleChanged);
     _fetchCouple();
+  }
+
+  void _onCoupleChanged() {
+    if (mounted) {
+      _fetchCouple();
+    }
   }
 
   @override
   void dispose() {
+    CoupleShellScaffold.coupleChangedSignal.removeListener(_onCoupleChanged);
     _animationController.dispose();
     super.dispose();
   }
