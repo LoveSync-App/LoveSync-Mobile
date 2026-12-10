@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lovesync_mobile/app_routes.dart';
+import 'package:lovesync_mobile/core/constants/api_constants.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
 import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/location/presentation/widgets/location_map.dart';
@@ -51,11 +52,19 @@ class MessageBubble extends StatelessWidget {
             child: showPartnerAvatar
                 ? CircleAvatar(
                     radius: 14,
-                    backgroundImage: partnerAvatar.isEmpty
+                    backgroundColor: colors.primaryRoseSoft,
+                    backgroundImage:
+                        ApiConstants.resolveMediaUrl(partnerAvatar).isEmpty
                         ? null
-                        : NetworkImage(partnerAvatar),
-                    child: partnerAvatar.isEmpty
-                        ? const Icon(Icons.person, size: 16)
+                        : NetworkImage(
+                            ApiConstants.resolveMediaUrl(partnerAvatar),
+                          ),
+                    child: ApiConstants.resolveMediaUrl(partnerAvatar).isEmpty
+                        ? Icon(
+                            Icons.person_rounded,
+                            size: 16,
+                            color: colors.primaryRose,
+                          )
                         : null,
                   )
                 : null,
@@ -126,6 +135,8 @@ class _CallTimelineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.loveColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final payload = message.payload;
     final callType = payload['callType']?.toString().toLowerCase();
     final result =
@@ -136,26 +147,28 @@ class _CallTimelineCard extends StatelessWidget {
     final isVideo = callType == 'video';
     final isFailed = {'missed', 'rejected', 'canceled'}.contains(result);
     final color = isFailed
-        ? const Color(0xFFD84A5B)
+        ? colors.dangerCrimson
         : result == 'completed'
-        ? const Color(0xFF3C9B68)
-        : const Color(0xFFA03B56);
+        ? colors.successSage
+        : colors.primaryRose;
 
     return Center(
       child: Container(
         constraints: const BoxConstraints(maxWidth: 310),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.22)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: colors.border),
+          boxShadow: isDark
+              ? const []
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
         ),
         child: Row(
           children: [
@@ -163,12 +176,13 @@ class _CallTimelineCard extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
+                color: color.withValues(alpha: isDark ? 0.2 : 0.12),
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                isVideo ? Icons.videocam_outlined : Icons.call_outlined,
+                isVideo ? Icons.videocam_rounded : Icons.call_rounded,
                 color: color,
+                size: 20,
               ),
             ),
             const SizedBox(width: 12),
@@ -180,19 +194,26 @@ class _CallTimelineCard extends StatelessWidget {
                     message.isMine
                         ? (isVideo ? 'Bạn đã gọi video' : 'Bạn đã gọi thoại')
                         : (isVideo ? 'Cuộc gọi video đến' : 'Cuộc gọi đến'),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colors.ink,
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     _callResultLabel(result, duration),
-                    style: TextStyle(color: color, fontSize: 13),
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
             ),
             Text(
               DateFormat('HH:mm').format(message.sentAt),
-              style: const TextStyle(fontSize: 10, color: Color(0xFF8A8F96)),
+              style: TextStyle(fontSize: 10, color: colors.inkMuted),
             ),
           ],
         ),
@@ -234,6 +255,8 @@ class _LocationTimelineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.loveColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final payload = message.payload;
     final address = payload['address']?.toString();
     final label = payload['label']?.toString();
@@ -259,15 +282,19 @@ class _LocationTimelineCard extends StatelessWidget {
         child: Container(
           width: 280,
           decoration: BoxDecoration(
-            color: message.isMine ? const Color(0xFFA03B56) : Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: message.isMine ? null : colors.surface,
+            gradient: message.isMine ? colors.loveGradient : null,
+            borderRadius: BorderRadius.circular(20),
+            border: message.isMine ? null : Border.all(color: colors.border),
+            boxShadow: isDark
+                ? const []
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -283,7 +310,7 @@ class _LocationTimelineCard extends StatelessWidget {
                       LocationMapMarker(
                         latitude: latitude,
                         longitude: longitude,
-                        color: const Color(0xFFA03B56),
+                        color: colors.primaryRose,
                         icon: Icons.favorite_rounded,
                       ),
                     ],
@@ -294,11 +321,9 @@ class _LocationTimelineCard extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.location_on,
-                      size: 30,
-                      color: message.isMine
-                          ? Colors.white
-                          : const Color(0xFFA03B56),
+                      Icons.location_on_rounded,
+                      size: 28,
+                      color: message.isMine ? Colors.white : colors.primaryRose,
                     ),
                     const SizedBox(width: 9),
                     Expanded(
@@ -315,9 +340,7 @@ class _LocationTimelineCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: message.isMine
-                                  ? Colors.white
-                                  : Colors.black87,
+                              color: message.isMine ? Colors.white : colors.ink,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -326,8 +349,8 @@ class _LocationTimelineCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 11,
                               color: message.isMine
-                                  ? Colors.white70
-                                  : const Color(0xFF777777),
+                                  ? Colors.white.withValues(alpha: 0.8)
+                                  : colors.inkMuted,
                             ),
                           ),
                         ],
@@ -338,8 +361,8 @@ class _LocationTimelineCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10,
                         color: message.isMine
-                            ? Colors.white70
-                            : const Color(0xFF8A8F96),
+                            ? Colors.white.withValues(alpha: 0.8)
+                            : colors.inkMuted,
                       ),
                     ),
                   ],
@@ -434,26 +457,41 @@ class _AttachmentPreviewState extends State<_AttachmentPreview> {
     return extensions.any(path.endsWith);
   }
 
+  String get _resolvedUrl => ApiConstants.resolveMediaUrl(widget.url);
+
   Widget _buildFilePreview() {
+    final colors = context.loveColors;
     final name =
-        (Uri.tryParse(widget.url)?.pathSegments.lastOrNull ?? 'Tệp đính kèm')
+        (Uri.tryParse(_resolvedUrl)?.pathSegments.lastOrNull ?? 'Tệp đính kèm')
             .replaceAll('%20', ' ');
     return Container(
       width: 220,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.08),
+        color: widget.isMine
+            ? Colors.white.withValues(alpha: 0.16)
+            : colors.surface,
         borderRadius: BorderRadius.circular(14),
+        border: widget.isMine ? null : Border.all(color: colors.border),
       ),
       child: Row(
         children: [
           Icon(
-            Icons.insert_drive_file_outlined,
-            color: widget.isMine ? Colors.white : const Color(0xFFA03B56),
+            Icons.insert_drive_file_rounded,
+            color: widget.isMine ? Colors.white : colors.primaryRose,
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
+            child: Text(
+              name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: widget.isMine ? Colors.white : colors.ink,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
           ),
         ],
       ),
@@ -461,27 +499,29 @@ class _AttachmentPreviewState extends State<_AttachmentPreview> {
   }
 
   Widget _buildVideoPreview(BuildContext context) {
+    final colors = context.loveColors;
     return Container(
       width: 220,
       height: 124,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.08),
+        color: Colors.black.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Icon(
         Icons.play_circle_fill_rounded,
-        size: 42,
-        color: widget.isMine ? Colors.white : const Color(0xFFA03B56),
+        size: 44,
+        color: widget.isMine ? Colors.white : colors.primaryRose,
       ),
     );
   }
 
   Widget _buildImagePreview(BuildContext context) {
+    final colors = context.loveColors;
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Image.network(
-        widget.url,
+        _resolvedUrl,
         width: 220,
         cacheWidth: 720,
         fit: BoxFit.cover,
@@ -489,10 +529,10 @@ class _AttachmentPreviewState extends State<_AttachmentPreview> {
           width: 220,
           height: 124,
           alignment: Alignment.center,
-          color: Colors.black.withValues(alpha: 0.08),
+          color: Colors.black.withValues(alpha: 0.12),
           child: Icon(
             Icons.broken_image_outlined,
-            color: widget.isMine ? Colors.white : const Color(0xFFA03B56),
+            color: widget.isMine ? Colors.white : colors.primaryRose,
           ),
         ),
       ),
@@ -512,7 +552,7 @@ class _AttachmentPreviewState extends State<_AttachmentPreview> {
                 minScale: 0.8,
                 maxScale: 4,
                 child: Image.network(
-                  widget.url,
+                  _resolvedUrl,
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) => const Icon(
                     Icons.broken_image_outlined,
@@ -543,7 +583,7 @@ class _AttachmentPreviewState extends State<_AttachmentPreview> {
   }
 
   void _openVideoViewer(BuildContext context) {
-    context.push(AppRoutePaths.chatVideoViewer, extra: {'url': widget.url});
+    context.push(AppRoutePaths.chatVideoViewer, extra: {'url': _resolvedUrl});
   }
 
   Future<void> _download() async {
@@ -554,7 +594,7 @@ class _AttachmentPreviewState extends State<_AttachmentPreview> {
       final file = File(
         '${Directory.systemTemp.path}/${DateTime.now().microsecondsSinceEpoch}_$fileName',
       );
-      await dio.download(widget.url, file.path);
+      await dio.download(_resolvedUrl, file.path);
       if (!mounted) return;
 
       final box = context.findRenderObject() as RenderBox?;

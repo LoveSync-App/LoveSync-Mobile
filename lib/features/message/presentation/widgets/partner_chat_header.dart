@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lovesync_mobile/core/constants/api_constants.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 
 class PartnerChatHeader extends StatelessWidget {
   const PartnerChatHeader({
@@ -23,104 +25,154 @@ class PartnerChatHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+    final resolvedAvatar = ApiConstants.resolveMediaUrl(partnerAvatar);
+    final displayName = partnerName.trim().isEmpty
+        ? 'Người ấy'
+        : partnerName.trim();
+    final isOnline = isPartnerOnline == true;
+    final statusText = isPartnerOnline == null
+        ? (isConnected ? 'Đã kết nối' : 'Đang kết nối lại...')
+        : isOnline
+        ? 'Đang hoạt động'
+        : 'Không hoạt động';
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+      padding: const EdgeInsets.fromLTRB(8, 10, 12, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: colors.surface,
+        border: Border(
+          bottom: BorderSide(color: colors.border),
+        ),
       ),
       child: Row(
         children: [
           IconButton(
-            onPressed: () {
-              context.pop();
-            },
-            icon: const Icon(Icons.arrow_back_ios),
+            onPressed: () => context.pop(),
+            icon: Icon(Icons.arrow_back_rounded, color: colors.ink),
+            tooltip: 'Quay lại',
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 2),
           Stack(
             clipBehavior: Clip.none,
             children: [
               CircleAvatar(
-                radius: 24,
-                backgroundImage: partnerAvatar.isEmpty
+                radius: 21,
+                backgroundColor: colors.primaryRoseSoft,
+                backgroundImage: resolvedAvatar.isEmpty
                     ? null
-                    : NetworkImage(partnerAvatar),
-                child: partnerAvatar.isEmpty
-                    ? const Icon(Icons.person, color: Color(0xFFA03B56))
+                    : NetworkImage(resolvedAvatar),
+                child: resolvedAvatar.isEmpty
+                    ? Text(
+                        displayName.characters.first.toUpperCase(),
+                        style: TextStyle(
+                          color: colors.primaryRose,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      )
                     : null,
               ),
               Positioned(
                 right: -1,
-                bottom: 1,
+                bottom: 0,
                 child: Container(
                   width: 12,
                   height: 12,
                   decoration: BoxDecoration(
-                    color: isPartnerOnline == true
-                        ? const Color(0xFF42C66D)
-                        : const Color(0xFFB6BBC2),
+                    color: isOnline
+                        ? colors.successSage
+                        : colors.inkMuted.withValues(alpha: 0.45),
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
+                    border: Border.all(color: colors.surface, width: 2),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  partnerName.isEmpty ? 'Nguoi ay' : partnerName,
+                  displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF222222),
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: colors.ink,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  isPartnerOnline == null
-                      ? (isConnected ? 'Đã kết nối' : 'Mất kết nối')
-                      : isPartnerOnline!
-                      ? 'Đang hoạt động'
-                      : 'Không hoạt động',
-                  style: const TextStyle(
+                  statusText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
                     fontSize: 12,
-                    color: Color(0xFF6D7278),
+                    color: isOnline ? colors.successSage : colors.inkMuted,
+                    fontWeight: isOnline ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
               ],
             ),
           ),
-          IconButton(
-            onPressed: onAudioCall,
-            icon: const Icon(Icons.call_outlined),
-            color: const Color(0xFFA03B56),
+          const SizedBox(width: 4),
+          _HeaderActionButton(
+            icon: Icons.call_rounded,
+            tooltip: 'Gọi thoại',
+            onTap: onAudioCall,
           ),
-          IconButton(
-            onPressed: onVideoCall,
-            icon: const Icon(Icons.videocam_outlined),
-            color: const Color(0xFFA03B56),
+          const SizedBox(width: 6),
+          _HeaderActionButton(
+            icon: Icons.videocam_rounded,
+            tooltip: 'Gọi video',
+            onTap: onVideoCall,
           ),
-          IconButton(
-            onPressed: onLocation,
-            icon: const Icon(Icons.map_outlined),
-            color: const Color(0xFFA03B56),
+          const SizedBox(width: 6),
+          _HeaderActionButton(
+            icon: Icons.location_on_rounded,
             tooltip: 'Vị trí trực tiếp',
+            onTap: onLocation,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HeaderActionButton extends StatelessWidget {
+  const _HeaderActionButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.loveColors;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: colors.primaryRoseSoft,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 36,
+            height: 36,
+            child: Icon(icon, size: 19, color: colors.primaryRose),
+          ),
+        ),
       ),
     );
   }
