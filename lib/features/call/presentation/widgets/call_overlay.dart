@@ -20,6 +20,7 @@ class _CallOverlayState extends State<CallOverlay> {
   String? _roomKey;
   String? _lastAttemptedRoomKey;
   bool _isConnectingMedia = false;
+  int _connectGeneration = 0;
   bool _isMicrophoneEnabled = true;
   bool _isSpeakerEnabled = false;
   bool _isCameraEnabled = true;
@@ -30,6 +31,7 @@ class _CallOverlayState extends State<CallOverlay> {
 
   @override
   void dispose() {
+    _connectGeneration++;
     _durationTimer?.cancel();
     unawaited(_disposeRoom());
     super.dispose();
@@ -56,6 +58,7 @@ class _CallOverlayState extends State<CallOverlay> {
 
   void _synchronizeMedia(CallProvider provider) {
     if (!provider.isVisible) {
+      _connectGeneration++;
       _lastAttemptedRoomKey = null;
       if (_room != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -94,18 +97,45 @@ class _CallOverlayState extends State<CallOverlay> {
     }
   }
 
+  bool _isStaleGeneration(int generation) =>
+      !mounted || generation != _connectGeneration;
+
+  Future<void> _abortRoom(Room room) async {
+    room.removeListener(_onRoomChanged);
+    try {
+      await room.localParticipant?.setMicrophoneEnabled(false);
+      await room.localParticipant?.setCameraEnabled(false);
+    } catch (_) {}
+    try {
+      await room.disconnect();
+    } catch (_) {}
+    try {
+      await room.dispose();
+    } catch (_) {}
+    if (_room == room) {
+      _room = null;
+      _roomKey = null;
+    }
+  }
+
   Future<void> _connectRoom(
     String roomKey,
     LiveKitCredentials credentials, {
     required bool isVideo,
   }) async {
     if (_isConnectingMedia || _roomKey == roomKey) return;
+    final generation = ++_connectGeneration;
     _lastAttemptedRoomKey = roomKey;
     _isConnectingMedia = true;
     _mediaError = null;
     if (mounted) setState(() {});
 
     await _disposeRoom();
+    if (_isStaleGeneration(generation)) {
+      _isConnectingMedia = false;
+      return;
+    }
+
     final room = Room(
       roomOptions: const RoomOptions(adaptiveStream: true, dynacast: true),
     );
@@ -116,8 +146,20 @@ class _CallOverlayState extends State<CallOverlay> {
         credentials.serverUrl,
         credentials.participantToken,
       );
+      if (_isStaleGeneration(generation)) {
+        await _abortRoom(room);
+        return;
+      }
       await room.connect(credentials.serverUrl, credentials.participantToken);
+      if (_isStaleGeneration(generation)) {
+        await _abortRoom(room);
+        return;
+      }
       await room.localParticipant?.setMicrophoneEnabled(true);
+      if (_isStaleGeneration(generation)) {
+        await _abortRoom(room);
+        return;
+      }
       if (isVideo) {
         try {
           await room.localParticipant?.setCameraEnabled(
@@ -126,6 +168,10 @@ class _CallOverlayState extends State<CallOverlay> {
               cameraPosition: CameraPosition.front,
             ),
           );
+          if (_isStaleGeneration(generation)) {
+            await _abortRoom(room);
+            return;
+          }
           _isCameraEnabled = true;
         } catch (_) {
           _isCameraEnabled = false;
@@ -135,6 +181,10 @@ class _CallOverlayState extends State<CallOverlay> {
       }
       final speakerEnabled = isVideo || _isSpeakerEnabled;
       await room.setSpeakerOn(speakerEnabled);
+      if (_isStaleGeneration(generation)) {
+        await _abortRoom(room);
+        return;
+      }
       _roomKey = roomKey;
       _isMicrophoneEnabled = true;
       _isSpeakerEnabled = speakerEnabled;
@@ -144,7 +194,7 @@ class _CallOverlayState extends State<CallOverlay> {
       _mediaError = isVideo
           ? 'Không thể kết nối camera hoặc âm thanh. Vui lòng thử lại.'
           : 'Không thể kết nối âm thanh. Vui lòng thử lại.';
-      await _disposeRoom();
+      await _abortRoom(room);
     } finally {
       _isConnectingMedia = false;
       if (mounted) setState(() {});

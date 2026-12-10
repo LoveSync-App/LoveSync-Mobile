@@ -247,10 +247,21 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
   int _getSelectedIndex() {
     final int currentRouterIndex = widget.navigationShell.currentIndex;
 
-    if (!isCouple && currentRouterIndex == RouterIndex.profile) {
-      return 1;
+    if (!isCouple) {
+      if (currentRouterIndex == RouterIndex.profile) {
+        return 1;
+      }
+      if (currentRouterIndex != RouterIndex.home) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !isCouple) {
+            widget.navigationShell.goBranch(RouterIndex.home);
+          }
+        });
+      }
+      return 0;
     }
-    return currentRouterIndex;
+
+    return currentRouterIndex.clamp(0, RouterIndex.profile);
   }
 }
 

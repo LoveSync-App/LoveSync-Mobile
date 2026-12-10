@@ -323,6 +323,7 @@ class LocationSharingProvider extends ChangeNotifier {
 
   void _scheduleExpiry() {
     _expiryTimer?.cancel();
+    if (_disposed) return;
     final expiries = [
       _myLocation?.sharingExpiresAt,
       _partnerLocation?.sharingExpiresAt,
@@ -330,7 +331,10 @@ class LocationSharingProvider extends ChangeNotifier {
     if (expiries.isEmpty) return;
     expiries.sort();
     final delay = expiries.first.difference(DateTime.now());
-    _expiryTimer = Timer(delay.isNegative ? Duration.zero : delay, () {
+    const minDelay = Duration(milliseconds: 100);
+    final safeDelay = delay < minDelay ? minDelay : delay;
+    _expiryTimer = Timer(safeDelay, () {
+      if (_disposed) return;
       if (_myLocation?.isExpired == true) {
         _myLocation = null;
         _positionSubscription?.cancel();
@@ -400,9 +404,19 @@ class LocationSharingProvider extends ChangeNotifier {
     _socket = null;
   }
 
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) {
+      super.notifyListeners();
+    }
+  }
+
   @override
   void dispose() {
-    _disconnect();
+    _disposed = true;
+    unawaited(_disconnect());
     super.dispose();
   }
 }

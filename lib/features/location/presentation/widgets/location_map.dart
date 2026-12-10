@@ -44,6 +44,12 @@ class _LocationMapState extends State<LocationMap> {
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final center = widget.markers.isEmpty
         ? const LatLng(10.7769, 106.7009)

@@ -93,30 +93,60 @@ class _RealtimeMessagePageState extends State<RealtimeMessagePage> {
       ),
     );
 
-    _currentUserId = context.read<AuthProvider>().userId;
+    final authProvider = context.read<AuthProvider>();
+    _authProvider = authProvider;
+    _authProvider?.addListener(_handleAuthChanged);
+    _currentUserId = authProvider.userId;
     _scrollController.addListener(_handleScroll);
     _loadCoupleInfo();
     _loadRecentMessages();
     _loadPartnerPresence();
-    _connectSocket();
+    _connectSocket(token: authProvider.accessToken);
   }
+
+  AuthProvider? _authProvider;
+  String _connectedSocketToken = '';
 
   @override
   void dispose() {
-    _messageSubscription?.cancel();
-    _connectionSubscription?.cancel();
-    _presenceSubscription?.cancel();
-    _chatSocketDatasource?.dispose();
+    _authProvider?.removeListener(_handleAuthChanged);
+    _disconnectSocket();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _connectSocket() {
-    final token = context.read<AuthProvider>().accessToken;
-    if (token.isEmpty) return;
+  void _handleAuthChanged() {
+    if (!mounted) return;
+    final nextToken = _authProvider?.accessToken ?? '';
+    if (nextToken == _connectedSocketToken) return;
+    _disconnectSocket();
+    if (nextToken.isNotEmpty) {
+      _connectSocket(token: nextToken);
+    } else if (mounted) {
+      setState(() => _isSocketConnected = false);
+    }
+  }
 
-    final datasource = ChatSocketDatasource(token: token);
+  void _disconnectSocket() {
+    _messageSubscription?.cancel();
+    _messageSubscription = null;
+    _connectionSubscription?.cancel();
+    _connectionSubscription = null;
+    _presenceSubscription?.cancel();
+    _presenceSubscription = null;
+    _chatSocketDatasource?.dispose();
+    _chatSocketDatasource = null;
+    _connectedSocketToken = '';
+  }
+
+  void _connectSocket({String? token}) {
+    final effectiveToken = token ?? context.read<AuthProvider>().accessToken;
+    if (effectiveToken.isEmpty) return;
+
+    _disconnectSocket();
+    _connectedSocketToken = effectiveToken;
+    final datasource = ChatSocketDatasource(token: effectiveToken);
     _chatSocketDatasource = datasource;
 
     _messageSubscription = datasource.messages.listen(
@@ -556,6 +586,7 @@ class _RealtimeMessagePageState extends State<RealtimeMessagePage> {
     final entity = await _decryptMessageIfNeeded(
       message.toEntity(isMine: isMine),
     );
+    if (!mounted) return;
     final messageId = message.id;
     final existingIndex = messageId == null
         ? -1

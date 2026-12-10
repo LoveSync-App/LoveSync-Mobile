@@ -27,6 +27,7 @@ import 'package:lovesync_mobile/features/location/domain/usecases/post_start_liv
 import 'package:lovesync_mobile/features/location/domain/usecases/post_stop_live_location.dart';
 import 'package:lovesync_mobile/features/location/domain/usecases/put_update_live_location.dart';
 import 'package:lovesync_mobile/features/location/presentation/providers/location_sharing_provider.dart';
+import 'package:lovesync_mobile/fcm_initializer.dart';
 import 'package:lovesync_mobile/providers/auth_provider.dart';
 import 'app_router.dart';
 import 'firebase_options.dart';
@@ -113,7 +114,7 @@ void main() async {
     ),
   );
 
-  unawaited(_initializePostAppServices());
+  unawaited(_initializePostAppServices(authProvider));
 }
 
 @pragma('vm:entry-point')
@@ -121,10 +122,11 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 }
 
-Future<void> _initializePostAppServices() async {
+Future<void> _initializePostAppServices(AuthProvider authProvider) async {
   try {
     await initializeDateFormatting('vi_VN');
     await _requestNotificationPermission();
+    await FcmInitializer.init(userId: authProvider.userId);
   } catch (error, stackTrace) {
     debugPrint('Không thể khởi tạo Firebase: $error');
     debugPrintStack(stackTrace: stackTrace);
