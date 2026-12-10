@@ -161,17 +161,14 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                gradient: colors.loveGradient,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.favorite_rounded,
-                size: 16,
-                color: Colors.white,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Image.asset(
+                'assets/logo.png',
+                width: 32,
+                height: 32,
+                cacheWidth: 96,
+                fit: BoxFit.cover,
               ),
             ),
             const SizedBox(width: 10),

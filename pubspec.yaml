@@ -87,7 +87,7 @@ flutter_launcher_icons:
   image_path: "assets/logo.png"
 
   # Nếu Android 8+
-  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_background: "#E93572"
   adaptive_icon_foreground: "assets/logo.png"
   
 # The following section is specific to Flutter packages.
