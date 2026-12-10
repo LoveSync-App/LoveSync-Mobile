@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
 import 'package:lovesync_mobile/core/storage/impl/secure_auth_storage.dart';
@@ -131,6 +132,8 @@ Future<void> _initializePostAppServices() async {
 }
 
 Future<void> _requestNotificationPermission() async {
+  if (Firebase.apps.isEmpty) return;
+
   final messaging = FirebaseMessaging.instance;
 
   await messaging.requestPermission(
@@ -147,15 +150,32 @@ Future<void> _requestNotificationPermission() async {
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final authProvider = context.read<AuthProvider>();
+  State<MyApp> createState() => _MyAppState();
+}
 
+class _MyAppState extends State<MyApp> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = AppRouter(context.read<AuthProvider>()).router;
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Flutter Demo',
+      title: 'LoveSync',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(primarySwatch: Colors.blue),
       localizationsDelegates: const [
@@ -164,7 +184,7 @@ class MyApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('vi', 'VN'), Locale('en')],
-      routerConfig: AppRouter(authProvider).router,
+      routerConfig: _router,
       builder: (context, child) =>
           CallOverlay(child: child ?? const SizedBox.shrink()),
     );
