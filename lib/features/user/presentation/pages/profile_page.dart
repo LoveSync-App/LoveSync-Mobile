@@ -295,7 +295,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   FilledButton.icon(
                     onPressed: _isUpdatingPassword
                         ? null
-                        : () => _savePassword(sheetContext),
+                        : () => _savePassword(sheetContext, setSheetState),
                     icon: _isUpdatingPassword
                         ? const SizedBox(
                             width: 18,
@@ -323,8 +323,10 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Future<void> _savePassword(BuildContext sheetContext) async {
-    final navigator = Navigator.of(sheetContext);
+  Future<void> _savePassword(
+    BuildContext sheetContext,
+    StateSetter setSheetState,
+  ) async {
     final currentPassword = _currentPasswordController.text.trim();
     final password = _passwordController.text.trim();
     final confirmPassword = _confirmPasswordController.text.trim();
@@ -343,6 +345,9 @@ class _ProfilePageState extends State<ProfilePage> {
     }
 
     setState(() => _isUpdatingPassword = true);
+    if (sheetContext.mounted) {
+      setSheetState(() {});
+    }
     try {
       await _postChangePassword(
         currentPassword: currentPassword,
@@ -350,14 +355,21 @@ class _ProfilePageState extends State<ProfilePage> {
         newPasswordConfirm: confirmPassword,
       );
       if (!mounted) return;
-      navigator.pop();
+      if (sheetContext.mounted) {
+        Navigator.of(sheetContext).pop();
+      }
       _showSnackBar('Đã cập nhật mật khẩu.');
     } catch (error) {
       if (mounted) {
         _showSnackBar(error.toString().replaceFirst('Exception: ', ''));
       }
     } finally {
-      if (mounted) setState(() => _isUpdatingPassword = false);
+      if (mounted) {
+        setState(() => _isUpdatingPassword = false);
+      }
+      if (sheetContext.mounted) {
+        setSheetState(() {});
+      }
     }
   }
 

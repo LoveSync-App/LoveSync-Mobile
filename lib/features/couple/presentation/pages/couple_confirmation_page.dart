@@ -70,10 +70,11 @@ class _coupleConfirmationPageState extends State<CoupleConfirmationPage> {
         invitations = [];
       });
     } finally {
-      if (!mounted) return;
-      setState(() {
-        isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
@@ -199,6 +200,7 @@ class _coupleConfirmationPageState extends State<CoupleConfirmationPage> {
                       );
                       _fetchInvitations();
                     } on DioException catch (e) {
+                      if (!mounted) return;
                       if (e.response?.statusCode == 400) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Lời mời đã hết hạn')),
@@ -230,6 +232,7 @@ class _coupleConfirmationPageState extends State<CoupleConfirmationPage> {
                         context.pop(true);
                       }
                     } on DioException catch (e) {
+                      if (!mounted) return;
                       if (e.response?.statusCode == 400) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Lời mời đã hết hạn')),
