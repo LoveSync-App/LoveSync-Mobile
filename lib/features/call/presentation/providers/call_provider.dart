@@ -70,6 +70,7 @@ class CallProvider extends ChangeNotifier with WidgetsBindingObserver {
   LiveKitCredentials? _credentials;
   String? _errorMessage;
   bool _isSocketConnected = false;
+  bool _disposed = false;
 
   CallSocketDatasource? _socketDatasource;
   StreamSubscription<CallSignalEvent>? _signalSubscription;
@@ -94,7 +95,7 @@ class CallProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     if (token.isEmpty) {
       _disconnectSocket();
-      _reset();
+      _reset(deferNotify: true);
       return;
     }
 
@@ -390,16 +391,25 @@ class CallProvider extends ChangeNotifier with WidgetsBindingObserver {
     return fallback;
   }
 
-  void _reset() {
+  void _reset({bool deferNotify = false}) {
     _activeCall = null;
     _credentials = null;
     _phase = CallPhase.idle;
     _errorMessage = null;
-    notifyListeners();
+    if (deferNotify) {
+      Future.microtask(() {
+        if (!_disposed) {
+          notifyListeners();
+        }
+      });
+    } else if (!_disposed) {
+      notifyListeners();
+    }
   }
 
   @override
   void dispose() {
+    _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _disconnectSocket();
     unawaited(_foregroundMessageSubscription?.cancel());
