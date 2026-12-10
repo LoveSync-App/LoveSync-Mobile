@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/app_routes.dart';
 import 'package:lovesync_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:lovesync_mobile/features/auth/data/datasources/google_auth_datasource.dart';
@@ -21,6 +22,7 @@ import 'package:lovesync_mobile/features/user/domain/entities/user_response.dart
 import 'package:lovesync_mobile/features/user/domain/usecases/get_user_info.dart';
 import 'package:lovesync_mobile/features/user/domain/usecases/patch_update_me.dart';
 import 'package:lovesync_mobile/providers/auth_provider.dart';
+import 'package:lovesync_mobile/providers/theme_provider.dart';
 import 'package:lovesync_mobile/shared/upload/data/datasources/upload_remote_datasource.dart';
 import 'package:lovesync_mobile/shared/upload/data/repositories/upload_repositoty_impl.dart';
 import 'package:lovesync_mobile/shared/upload/domain/usecases/upload_file.dart';
@@ -484,26 +486,33 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     }
 
+    final colors = context.loveColors;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFAFC),
+      backgroundColor: colors.background,
       body: Stack(
         children: [
           RefreshIndicator(
             onRefresh: _loadProfile,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildProfileHero(profile),
                   const SizedBox(height: 18),
+                  _buildThemePanel(),
+                  const SizedBox(height: 18),
                   _buildInfoPanel(),
                   const SizedBox(height: 18),
                   _buildActionPanel(),
                   const SizedBox(height: 24),
-                  SizedBox(
-                    height: 52,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: colors.loveGradient,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                     child: FilledButton.icon(
                       onPressed: _isSaving || _isUpdatingPassword
                           ? null
@@ -520,11 +529,11 @@ class _ProfilePageState extends State<ProfilePage> {
                           : const Icon(Icons.save_outlined),
                       label: Text(_isSaving ? 'Đang lưu...' : 'Lưu thay đổi'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFA03B56),
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
                       ),
                     ),
                   ),
-
                 ],
               ),
             ),
@@ -594,22 +603,78 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildInfoPanel() {
+  Widget _buildThemePanel() {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+    final themeProvider = context.watch<ThemeProvider>();
+
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF2DCE3)),
+        border: Border.all(color: colors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Thông tin cá nhân',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            Text('Chế độ giao diện', style: textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              'Chuyển sang chế độ tối dịu mắt khi nhắn tin ban đêm',
+              style: textTheme.bodyMedium?.copyWith(fontSize: 13),
             ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<ThemeMode>(
+                segments: const [
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    icon: Icon(Icons.light_mode_outlined, size: 18),
+                    label: Text('Sáng'),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    icon: Icon(Icons.dark_mode_outlined, size: 18),
+                    label: Text('Tối'),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    icon: Icon(Icons.brightness_auto_outlined, size: 18),
+                    label: Text('Hệ thống'),
+                  ),
+                ],
+                selected: {themeProvider.themeMode},
+                onSelectionChanged: (selection) {
+                  if (selection.isNotEmpty) {
+                    themeProvider.setThemeMode(selection.first);
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoPanel() {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Thông tin cá nhân', style: textTheme.titleMedium),
             const SizedBox(height: 16),
             _buildInputLabel('Tên hiển thị'),
             TextField(
@@ -636,41 +701,45 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildActionPanel() {
+    final colors = context.loveColors;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF2DCE3)),
+        border: Border.all(color: colors.border),
       ),
-      child: Column(
-        children: [
-          _buildActionTile(
-            icon: Icons.key_outlined,
-            title: 'Đổi mật khẩu',
-            subtitle: 'Cập nhật mật khẩu đăng nhập',
-            onTap: _isUpdatingPassword ? null : _showPasswordSheet,
-          ),
-          if (CoupleShellScaffold.isCoupleActive(context)) ...[
-            const Divider(height: 1, color: Color(0xFFF4E3E8)),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(
+          children: [
             _buildActionTile(
-              icon: Icons.link_off_outlined,
-              title: _isUnlinking
-                  ? 'Đang hủy ghép đôi...'
-                  : 'Không ghép đôi nữa',
-              subtitle: 'Ngừng liên kết với người ấy',
-              onTap: _isUnlinking ? null : _confirmUnlinkCouple,
+              icon: Icons.key_outlined,
+              title: 'Đổi mật khẩu',
+              subtitle: 'Cập nhật mật khẩu đăng nhập',
+              onTap: _isUpdatingPassword ? null : _showPasswordSheet,
+            ),
+            if (CoupleShellScaffold.isCoupleActive(context)) ...[
+              Divider(height: 1, color: colors.border),
+              _buildActionTile(
+                icon: Icons.link_off_outlined,
+                title: _isUnlinking
+                    ? 'Đang hủy ghép đôi...'
+                    : 'Không ghép đôi nữa',
+                subtitle: 'Ngừng liên kết với người ấy',
+                onTap: _isUnlinking ? null : _confirmUnlinkCouple,
+                destructive: true,
+              ),
+            ],
+            Divider(height: 1, color: colors.border),
+            _buildActionTile(
+              icon: Icons.logout_rounded,
+              title: 'Đăng xuất',
+              subtitle: 'Rời khỏi tài khoản trên thiết bị này',
+              onTap: _confirmLogout,
               destructive: true,
             ),
           ],
-          const Divider(height: 1, color: Color(0xFFF4E3E8)),
-          _buildActionTile(
-            icon: Icons.logout,
-            title: 'Đăng xuất',
-            subtitle: 'Rời khỏi tài khoản trên thiết bị này',
-            onTap: _confirmLogout,
-            destructive: true,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -682,36 +751,38 @@ class _ProfilePageState extends State<ProfilePage> {
     required VoidCallback? onTap,
     bool destructive = false,
   }) {
-    final color = destructive
-        ? const Color(0xFFC2414B)
-        : const Color(0xFFA03B56);
+    final colors = context.loveColors;
+    final color = destructive ? colors.dangerCrimson : colors.primaryRose;
     return ListTile(
       onTap: onTap,
-      tileColor: Colors.white,
+      tileColor: colors.surface,
       splashColor: color.withValues(alpha: 0.1),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       leading: Container(
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
+          color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(icon, color: color),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-      subtitle: Text(subtitle),
-      trailing: Icon(Icons.chevron_right, color: color),
+      title: Text(
+        title,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 15),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 13),
+      ),
+      trailing: Icon(Icons.chevron_right_rounded, color: color),
     );
   }
 
   Widget _buildInputLabel(String label) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-      ),
+      child: Text(label, style: Theme.of(context).textTheme.labelLarge),
     );
   }
 
@@ -719,20 +790,10 @@ class _ProfilePageState extends State<ProfilePage> {
     required String hintText,
     required IconData icon,
   }) {
+    final colors = context.loveColors;
     return InputDecoration(
       hintText: hintText,
-      prefixIcon: Icon(icon, color: const Color(0xFFA03B56)),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFF0D8DF)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFA03B56), width: 1.4),
-      ),
+      prefixIcon: Icon(icon, color: colors.primaryRose),
     );
   }
 }

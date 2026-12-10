@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lovesync_mobile/app_routes.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/location/presentation/widgets/location_map.dart';
 import 'package:lovesync_mobile/features/message/domain/entities/chat_message.dart';
 import 'package:provider/provider.dart';
@@ -32,11 +33,11 @@ class MessageBubble extends StatelessWidget {
       return _LocationTimelineCard(message: message);
     }
 
-    final bubbleColor = message.isMine ? const Color(0xFFA03B56) : Colors.white;
-    final textColor = message.isMine ? Colors.white : const Color(0xFF24272A);
+    final colors = context.loveColors;
+    final textColor = message.isMine ? Colors.white : colors.ink;
     final timeColor = message.isMine
-        ? Colors.white.withValues(alpha: 0.78)
-        : const Color(0xFF8A8F96);
+        ? Colors.white.withValues(alpha: 0.82)
+        : colors.inkMuted;
 
     return Row(
       mainAxisAlignment: message.isMine
@@ -66,20 +67,17 @@ class MessageBubble extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 280),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: bubbleColor,
+              color: message.isMine ? null : colors.surfaceWarm,
+              gradient: message.isMine ? colors.loveGradient : null,
+              border: message.isMine
+                  ? null
+                  : Border.all(color: colors.border, width: 1),
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(18),
                 topRight: const Radius.circular(18),
                 bottomLeft: Radius.circular(message.isMine ? 18 : 6),
                 bottomRight: Radius.circular(message.isMine ? 6 : 18),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
