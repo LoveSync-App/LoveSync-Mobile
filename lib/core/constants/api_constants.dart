@@ -18,4 +18,24 @@ class ApiConstants {
   static String get socketOrigin => baseUrl.endsWith('/api')
       ? baseUrl.substring(0, baseUrl.length - 4)
       : baseUrl;
+
+  /// Chuẩn hóa URL ảnh/file từ BE (ví dụ MinIO trả về `http://localhost:9000/...`)
+  /// sang đúng host của `API_BASE_URL` (như `10.0.2.2` trên máy ảo Android hoặc IP LAN).
+  static String resolveMediaUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return trimmed;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) return trimmed;
+
+    final isLoopback = uri.host == 'localhost' || uri.host == '127.0.0.1';
+    if (!isLoopback) return trimmed;
+
+    final apiUri = Uri.tryParse(socketOrigin);
+    if (apiUri == null || apiUri.host.isEmpty) return trimmed;
+    if (apiUri.host == 'localhost' || apiUri.host == '127.0.0.1') {
+      return trimmed;
+    }
+
+    return uri.replace(host: apiUri.host).toString();
+  }
 }
