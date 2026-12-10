@@ -4,7 +4,9 @@ import 'dart:io';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/memory/presentation/pages/share_memory_page.dart';
 
 class MemoryCapturePage extends StatefulWidget {
@@ -154,6 +156,7 @@ class _MemoryCapturePageState extends State<MemoryCapturePage>
       return;
     }
 
+    HapticFeedback.mediumImpact();
     setState(() => _isTakingPicture = true);
     try {
       final image = await controller.takePicture();
@@ -204,6 +207,7 @@ class _MemoryCapturePageState extends State<MemoryCapturePage>
 
   Future<void> _switchCamera() async {
     if (_cameras.length < 2 || _isInitializing) return;
+    HapticFeedback.selectionClick();
     _cameraIndex = (_cameraIndex + 1) % _cameras.length;
     await _initializeCamera(_cameras[_cameraIndex]);
   }
@@ -257,6 +261,7 @@ class _MemoryCapturePageState extends State<MemoryCapturePage>
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.loveColors;
     final capturedImage = _capturedImage;
     final capturedAt = _capturedAt;
     if (capturedImage != null && capturedAt != null) {
@@ -277,33 +282,53 @@ class _MemoryCapturePageState extends State<MemoryCapturePage>
       body: Stack(
         fit: StackFit.expand,
         children: [
-          _buildCameraPreview(),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.black54, Colors.transparent, Colors.black87],
-                stops: [0, 0.48, 1],
+          _buildCameraPreview(colors),
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x88000000),
+                    Colors.transparent,
+                    Colors.transparent,
+                    Color(0xC8000000),
+                  ],
+                  stops: [0.0, 0.22, 0.68, 1.0],
+                ),
               ),
             ),
           ),
           SafeArea(
             child: Column(
               children: [
-                _buildTopBar(),
+                _buildTopBar(colors),
                 const Spacer(),
-                const Text(
-                  'Lưu lại khoảnh khắc của hai bạn',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.42),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.14),
+                    ),
+                  ),
+                  child: const Text(
+                    'Lưu lại khoảnh khắc của hai bạn',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 24),
-                _buildCameraControls(),
-                const SizedBox(height: 28),
+                const SizedBox(height: 22),
+                _buildCameraControls(colors),
+                const SizedBox(height: 22),
               ],
             ),
           ),
@@ -312,10 +337,11 @@ class _MemoryCapturePageState extends State<MemoryCapturePage>
     );
   }
 
-  Widget _buildCameraPreview() {
+  Widget _buildCameraPreview(LoveSyncColors colors) {
     final controller = _controller;
     if (_cameraError != null) {
       return _CameraFallback(
+        colors: colors,
         message: _cameraError!,
         onPickGallery: _pickFromGallery,
       );
@@ -323,8 +349,8 @@ class _MemoryCapturePageState extends State<MemoryCapturePage>
     if (_isInitializing ||
         controller == null ||
         !controller.value.isInitialized) {
-      return const Center(
-        child: CircularProgressIndicator(color: Colors.white),
+      return Center(
+        child: CircularProgressIndicator(color: colors.primaryRose),
       );
     }
 
@@ -342,26 +368,49 @@ class _MemoryCapturePageState extends State<MemoryCapturePage>
     );
   }
 
-  Widget _buildTopBar() {
+  Widget _buildTopBar(LoveSyncColors colors) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           _CameraIconButton(
-            icon: Icons.close,
+            icon: Icons.close_rounded,
             onPressed: () => Navigator.pop(context),
           ),
-          const Text(
-            'Khoảnh khắc mới',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 15,
+                  color: Color(0xFFFF75A6),
+                ),
+                SizedBox(width: 7),
+                Text(
+                  'Khoảnh khắc mới',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ),
           _CameraIconButton(
-            icon: _flashEnabled ? Icons.flash_auto : Icons.flash_off,
+            icon: _flashEnabled
+                ? Icons.flash_auto_rounded
+                : Icons.flash_off_rounded,
+            isActive: _flashEnabled,
+            activeColor: colors.primaryRose,
             onPressed: _toggleFlash,
           ),
         ],
@@ -369,40 +418,52 @@ class _MemoryCapturePageState extends State<MemoryCapturePage>
     );
   }
 
-  Widget _buildCameraControls() {
+  Widget _buildCameraControls(LoveSyncColors colors) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+      padding: const EdgeInsets.symmetric(horizontal: 30),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _CameraIconButton(
+          _LabeledCameraAction(
             icon: Icons.photo_library_outlined,
-            size: 54,
+            label: 'Thư viện',
             onPressed: _pickFromGallery,
           ),
           GestureDetector(
             onTap: _takePicture,
-            child: Container(
-              width: 86,
-              height: 86,
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 4),
-              ),
-              child: DecoratedBox(
+            child: AnimatedScale(
+              scale: _isTakingPicture ? 0.90 : 1.0,
+              duration: const Duration(milliseconds: 140),
+              curve: Curves.easeOutCubic,
+              child: Container(
+                width: 84,
+                height: 84,
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
-                  color: _isTakingPicture
-                      ? Colors.white54
-                      : const Color(0xFFFFEEF3),
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.92),
+                    width: 4,
+                  ),
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: _isTakingPicture ? null : colors.loveGradient,
+                    color: _isTakingPicture ? Colors.white54 : null,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
                 ),
               ),
             ),
           ),
-          _CameraIconButton(
-            icon: Icons.cameraswitch_outlined,
-            size: 54,
+          _LabeledCameraAction(
+            icon: Icons.cameraswitch_rounded,
+            label: 'Đổi cam',
             onPressed: _switchCamera,
           ),
         ],
@@ -415,47 +476,119 @@ class _CameraIconButton extends StatelessWidget {
   const _CameraIconButton({
     required this.icon,
     required this.onPressed,
-    this.size = 46,
+    this.isActive = false,
+    this.activeColor,
   });
 
   final IconData icon;
   final VoidCallback onPressed;
-  final double size;
+  final bool isActive;
+  final Color? activeColor;
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        fixedSize: Size.square(size),
-        backgroundColor: Colors.black.withValues(alpha: 0.38),
-        foregroundColor: Colors.white,
+    return Material(
+      color: isActive
+          ? (activeColor ?? Colors.pink)
+          : Colors.black.withValues(alpha: 0.45),
+      shape: CircleBorder(
+        side: BorderSide(
+          color: isActive
+              ? Colors.white.withValues(alpha: 0.5)
+              : Colors.white.withValues(alpha: 0.16),
+        ),
       ),
-      icon: Icon(icon),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(icon, color: Colors.white, size: 22),
+        ),
+      ),
+    );
+  }
+}
+
+class _LabeledCameraAction extends StatelessWidget {
+  const _LabeledCameraAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: Colors.black.withValues(alpha: 0.48),
+          shape: CircleBorder(
+            side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+          ),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox(
+              width: 54,
+              height: 54,
+              child: Icon(icon, color: Colors.white, size: 24),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.90),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }
 
 class _CameraFallback extends StatelessWidget {
-  const _CameraFallback({required this.message, required this.onPickGallery});
+  const _CameraFallback({
+    required this.colors,
+    required this.message,
+    required this.onPickGallery,
+  });
 
+  final LoveSyncColors colors;
   final String message;
   final VoidCallback onPickGallery;
 
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: const Color(0xFF24171C),
+      color: const Color(0xFF170F16),
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.no_photography_outlined,
-                color: Colors.white70,
-                size: 64,
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.no_photography_outlined,
+                  color: Colors.white70,
+                  size: 36,
+                ),
               ),
               const SizedBox(height: 18),
               Text(
@@ -463,11 +596,23 @@ class _CameraFallback extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white, fontSize: 16),
               ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: onPickGallery,
-                icon: const Icon(Icons.photo_library_outlined),
-                label: const Text('Chọn ảnh từ thư viện'),
+              const SizedBox(height: 22),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: colors.loveGradient,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: FilledButton.icon(
+                  onPressed: onPickGallery,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                  ),
+                  icon: const Icon(Icons.photo_library_outlined, size: 18),
+                  label: const Text('Chọn ảnh từ thư viện'),
+                ),
               ),
             ],
           ),
