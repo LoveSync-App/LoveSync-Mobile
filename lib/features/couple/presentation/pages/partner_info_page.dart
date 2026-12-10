@@ -97,17 +97,22 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Hero Couple Match Card
+                      // Hero Couple Match Card (Soft surface with rose focal accents)
                       Container(
-                        padding: const EdgeInsets.fromLTRB(20, 28, 20, 26),
+                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
                         decoration: BoxDecoration(
-                          gradient: colors.loveGradient,
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [colors.surfaceWarm, colors.surface],
+                          ),
                           borderRadius: BorderRadius.circular(28),
+                          border: Border.all(color: colors.border),
                           boxShadow: [
                             BoxShadow(
-                              color: colors.primaryRose.withValues(alpha: 0.24),
-                              blurRadius: 24,
-                              offset: const Offset(0, 12),
+                              color: colors.primaryRose.withValues(alpha: 0.08),
+                              blurRadius: 22,
+                              offset: const Offset(0, 10),
                             ),
                           ],
                         ),
@@ -119,22 +124,22 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
                                 vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.20),
+                                color: colors.primaryRoseSoft,
                                 borderRadius: BorderRadius.circular(999),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
                                     Icons.auto_awesome_rounded,
                                     size: 14,
-                                    color: Colors.white,
+                                    color: colors.primaryRoseDeep,
                                   ),
-                                  SizedBox(width: 6),
+                                  const SizedBox(width: 6),
                                   Text(
                                     'Sẵn sàng đồng bộ',
                                     style: TextStyle(
-                                      color: Colors.white,
+                                      color: colors.primaryRoseDeep,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -148,6 +153,7 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
                               children: [
                                 Expanded(
                                   child: _buildAvatarColumn(
+                                    colors: colors,
                                     name: widget.userFullName,
                                     avatarUrl: widget.userAvatarUrl,
                                   ),
@@ -158,38 +164,40 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
                                     width: 44,
                                     height: 44,
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.24,
-                                      ),
+                                      gradient: colors.loveGradient,
                                       shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.6,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: colors.primaryRose.withValues(
+                                            alpha: 0.28,
+                                          ),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 4),
                                         ),
-                                        width: 1.5,
-                                      ),
+                                      ],
                                     ),
                                     child: const Icon(
                                       Icons.favorite_rounded,
                                       color: Colors.white,
-                                      size: 22,
+                                      size: 20,
                                     ),
                                   ),
                                 ),
                                 Expanded(
                                   child: _buildAvatarColumn(
+                                    colors: colors,
                                     name: widget.partnerName,
                                     avatarUrl: widget.partnerAvatarUrl,
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 22),
                             Text(
                               'Đã tìm thấy người ấy!',
                               textAlign: TextAlign.center,
                               style: textTheme.headlineMedium?.copyWith(
-                                color: Colors.white,
+                                color: colors.ink,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -197,7 +205,7 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
                             Text.rich(
                               TextSpan(
                                 style: textTheme.bodyMedium?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.90),
+                                  color: colors.inkMuted,
                                   height: 1.45,
                                 ),
                                 children: [
@@ -206,8 +214,8 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
                                   ),
                                   TextSpan(
                                     text: widget.partnerName,
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: colors.primaryRoseDeep,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -232,7 +240,7 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
                               textTheme: textTheme,
                               icon: Icons.photo_library_outlined,
                               title: 'Kỷ niệm chung',
-                              subtitle: 'Lưu ảnh & nhật ký',
+                              subtitle: 'Album & nhật ký',
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -332,7 +340,11 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
     );
   }
 
-  Widget _buildAvatarColumn({required String name, required String avatarUrl}) {
+  Widget _buildAvatarColumn({
+    required LoveSyncColors colors,
+    required String name,
+    required String avatarUrl,
+  }) {
     final trimmedName = name.trim();
     final initial = trimmedName.isNotEmpty
         ? trimmedName.characters.first.toUpperCase()
@@ -347,11 +359,15 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
           height: 82,
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.92),
+            color: colors.surface,
             shape: BoxShape.circle,
+            border: Border.all(
+              color: colors.primaryRose.withValues(alpha: 0.35),
+              width: 2,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
+                color: colors.primaryRose.withValues(alpha: 0.12),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -363,16 +379,16 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
                     avatarUrl,
                     fit: BoxFit.cover,
                     cacheWidth: 240,
-                    errorBuilder: (_, _, _) => _avatarFallback(initial),
+                    errorBuilder: (_, _, _) => _avatarFallback(colors, initial),
                   )
-                : _avatarFallback(initial),
+                : _avatarFallback(colors, initial),
           ),
         ),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.22),
+            color: colors.primaryRoseSoft,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(
@@ -380,9 +396,9 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13,
+            style: TextStyle(
+              color: colors.ink,
+              fontSize: 12.5,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -391,16 +407,16 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
     );
   }
 
-  Widget _avatarFallback(String initial) {
+  Widget _avatarFallback(LoveSyncColors colors, String initial) {
     return Container(
-      color: const Color(0xFFFFD8E5),
+      color: colors.primaryRoseSoft,
       alignment: Alignment.center,
       child: Text(
         initial,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 28,
           fontWeight: FontWeight.w800,
-          color: Color(0xFFC8245B),
+          color: colors.primaryRoseDeep,
         ),
       ),
     );
