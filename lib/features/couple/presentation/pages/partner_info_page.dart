@@ -77,6 +77,7 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
   Widget build(BuildContext context) {
     final colors = context.loveColors;
     final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
@@ -108,13 +109,17 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
                           ),
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(color: colors.border),
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.primaryRose.withValues(alpha: 0.08),
-                              blurRadius: 22,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
+                          boxShadow: isDark
+                              ? const []
+                              : [
+                                  BoxShadow(
+                                    color: colors.primaryRose.withValues(
+                                      alpha: 0.08,
+                                    ),
+                                    blurRadius: 22,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
                         ),
                         child: Column(
                           children: [
@@ -286,13 +291,17 @@ class _PartnerInfoPageState extends State<PartnerInfoPage> {
                         decoration: BoxDecoration(
                           gradient: colors.loveGradient,
                           borderRadius: BorderRadius.circular(999),
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.primaryRose.withValues(alpha: 0.24),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                          boxShadow: isDark
+                              ? const []
+                              : [
+                                  BoxShadow(
+                                    color: colors.primaryRose.withValues(
+                                      alpha: 0.24,
+                                    ),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
                         ),
                         child: FilledButton(
                           onPressed: _isSubmitting
