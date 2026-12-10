@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lovesync_mobile/app_routes.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
+import 'package:lovesync_mobile/fcm_initializer.dart';
 import 'package:lovesync_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:lovesync_mobile/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:lovesync_mobile/features/auth/domain/entities/login_response.dart';
@@ -11,6 +16,9 @@ import 'package:lovesync_mobile/features/auth/domain/usecases/post_register.dart
 import 'package:lovesync_mobile/features/e2ee/data/repositories/e2ee_repository_impl.dart';
 import 'package:lovesync_mobile/features/e2ee/domain/usecases/e2ee_manager.dart';
 import 'package:lovesync_mobile/features/e2ee/presentation/widgets/e2ee_recovery_code_sheet.dart';
+import 'package:lovesync_mobile/features/user/data/datasources/user_remote_datasource.dart';
+import 'package:lovesync_mobile/features/user/data/repositories/user_repository_impl.dart';
+import 'package:lovesync_mobile/features/user/domain/usecases/post_register_device.dart';
 import 'package:lovesync_mobile/providers/auth_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -31,6 +39,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   late final PostRegister _postRegister;
   late final PostLogin _postLogin;
+  late final PostRegisterDevice _postRegisterDevice;
   late final E2eeManager _e2eeManager;
 
   final TextEditingController _nameController = TextEditingController();
@@ -42,14 +51,23 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   void initState() {
     super.initState();
-    final authRepository = AuthRepositoryImpl(
-      AuthRemoteDatasource(context.read<DioClient>().dio),
-    );
+    final dio = context.read<DioClient>().dio;
+    final authRepository = AuthRepositoryImpl(AuthRemoteDatasource(dio));
     _postRegister = PostRegister(authRepository);
     _postLogin = PostLogin(authRepository);
-    _e2eeManager = E2eeManager(
-      repository: E2eeRepositoryImpl.fromDio(context.read<DioClient>().dio),
+    _postRegisterDevice = PostRegisterDevice(
+      UserRepositoryImpl(UserRemoteDatasource(dio)),
     );
+    _e2eeManager = E2eeManager(repository: E2eeRepositoryImpl.fromDio(dio));
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
   }
 
   Future<void> _handleRegister() async {
@@ -106,6 +124,7 @@ class _RegisterPageState extends State<RegisterPage> {
         refreshToken: loginResponse.refreshToken,
         userId: loginResponse.id,
       );
+      await _registerDeviceIfPossible(loginResponse.id);
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -122,9 +141,15 @@ class _RegisterPageState extends State<RegisterPage> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Đăng ký thất bại, vui lòng thử lại')),
+            const SnackBar(content: Text('Đăng ký thất bại, vui lòng thử lại')),
           );
         }
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Đăng ký thất bại, vui lòng thử lại')),
+        );
       }
     } finally {
       if (mounted) {
@@ -132,6 +157,19 @@ class _RegisterPageState extends State<RegisterPage> {
           _isLoading = false;
         });
       }
+    }
+  }
+
+  Future<void> _registerDeviceIfPossible(String userId) async {
+    if (Firebase.apps.isEmpty) return;
+    try {
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        await _postRegisterDevice(fcmToken);
+      }
+      unawaited(FcmInitializer.init(userId: userId));
+    } catch (_) {
+      // Registration remains valid even when FCM device registration fails.
     }
   }
 
