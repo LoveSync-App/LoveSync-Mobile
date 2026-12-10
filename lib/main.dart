@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
 import 'package:lovesync_mobile/core/storage/impl/secure_auth_storage.dart';
+import 'package:lovesync_mobile/core/theme/app_theme.dart';
 import 'package:lovesync_mobile/features/call/data/datasources/call_remote_datasource.dart';
 import 'package:lovesync_mobile/features/call/data/repositories/call_repository_impl.dart';
 import 'package:lovesync_mobile/features/call/domain/usecases/accept_call.dart';
@@ -29,6 +31,7 @@ import 'package:lovesync_mobile/features/location/domain/usecases/put_update_liv
 import 'package:lovesync_mobile/features/location/presentation/providers/location_sharing_provider.dart';
 import 'package:lovesync_mobile/fcm_initializer.dart';
 import 'package:lovesync_mobile/providers/auth_provider.dart';
+import 'package:lovesync_mobile/providers/theme_provider.dart';
 import 'app_router.dart';
 import 'firebase_options.dart';
 import 'package:provider/provider.dart';
@@ -36,9 +39,18 @@ import 'package:provider/provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  try {
+    await dotenv.load(fileName: '.env');
+  } catch (error) {
+    debugPrint('Không thể tải file .env, sử dụng cấu hình mặc định: $error');
+  }
+
   final authStorage = SecureAuthStorage();
   final authProvider = AuthProvider(authStorage);
   await authProvider.load();
+
+  final themeProvider = ThemeProvider();
+  await themeProvider.load();
 
   try {
     await Firebase.initializeApp(
@@ -55,6 +67,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => authProvider),
+        ChangeNotifierProvider(create: (_) => themeProvider),
         Provider<DioClient>(
           create: (context) => DioClient(
             authStorage,
@@ -176,10 +189,16 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = context.select<ThemeProvider, ThemeMode>(
+      (provider) => provider.themeMode,
+    );
+
     return MaterialApp.router(
       title: 'LoveSync',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(primarySwatch: Colors.blue),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeMode,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

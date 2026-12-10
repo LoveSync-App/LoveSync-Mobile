@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lovesync_mobile/app_routes.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/couple/data/datasources/couple_remote_datasource.dart';
 import 'package:lovesync_mobile/features/couple/data/repositories/couple_repository_impl.dart';
 import 'package:lovesync_mobile/features/couple/domain/usecases/post_create_couple.dart';
@@ -28,12 +29,12 @@ class PartnerInfoPage extends StatefulWidget {
   State<PartnerInfoPage> createState() => _PartnerInfoPageState();
 }
 
-class _PartnerInfoPageState extends State<PartnerInfoPage>
-    with SingleTickerProviderStateMixin {
+class _PartnerInfoPageState extends State<PartnerInfoPage> {
   late final PostCreateCouple _postCreateCouple;
+  bool _isSubmitting = false;
 
   @override
-  initState() {
+  void initState() {
     super.initState();
     _postCreateCouple = PostCreateCouple(
       CoupleRepositoryImpl(
@@ -42,473 +43,444 @@ class _PartnerInfoPageState extends State<PartnerInfoPage>
     );
   }
 
-  Widget _namePill({required String name}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+  Future<void> _handleConfirmConnection() async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    try {
+      await _postCreateCouple(widget.partnerCode);
+      if (mounted) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Đã gửi lời mời kết nối thành công!'),
+            behavior: SnackBarBehavior.floating,
           ),
-        ],
+        );
+        router.go(AppRoutePaths.coupleCode);
+      }
+    } on DioException {
+      if (mounted) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Không thể gửi lời mời. Vui lòng thử lại.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
       ),
-      child: Text(
-        name,
-        textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: Color(0xFF2D2D2D),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 28,
+                ),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Hero Couple Match Card (Soft surface with rose focal accents)
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [colors.surfaceWarm, colors.surface],
+                          ),
+                          borderRadius: BorderRadius.circular(28),
+                          border: Border.all(color: colors.border),
+                          boxShadow: isDark
+                              ? const []
+                              : [
+                                  BoxShadow(
+                                    color: colors.primaryRose.withValues(
+                                      alpha: 0.08,
+                                    ),
+                                    blurRadius: 22,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.primaryRoseSoft,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 14,
+                                    color: colors.primaryRoseDeep,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Sẵn sàng đồng bộ',
+                                    style: TextStyle(
+                                      color: colors.primaryRoseDeep,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: _buildAvatarColumn(
+                                    colors: colors,
+                                    name: widget.userFullName,
+                                    avatarUrl: widget.userAvatarUrl,
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 20),
+                                  child: Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      gradient: colors.loveGradient,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: colors.primaryRose.withValues(
+                                            alpha: 0.28,
+                                          ),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.favorite_rounded,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _buildAvatarColumn(
+                                    colors: colors,
+                                    name: widget.partnerName,
+                                    avatarUrl: widget.partnerAvatarUrl,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 22),
+                            Text(
+                              'Đã tìm thấy người ấy!',
+                              textAlign: TextAlign.center,
+                              style: textTheme.headlineMedium?.copyWith(
+                                color: colors.ink,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text.rich(
+                              TextSpan(
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: colors.inkMuted,
+                                  height: 1.45,
+                                ),
+                                children: [
+                                  const TextSpan(
+                                    text: 'Gửi lời mời kết nối với ',
+                                  ),
+                                  TextSpan(
+                                    text: widget.partnerName,
+                                    style: TextStyle(
+                                      color: colors.primaryRoseDeep,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const TextSpan(
+                                    text:
+                                        ' để mở không gian riêng tư cho hai bạn.',
+                                  ),
+                                ],
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Bento Feature Highlights
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildFeatureCard(
+                              colors: colors,
+                              textTheme: textTheme,
+                              icon: Icons.photo_library_outlined,
+                              title: 'Kỷ niệm chung',
+                              subtitle: 'Album & nhật ký',
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildFeatureCard(
+                              colors: colors,
+                              textTheme: textTheme,
+                              icon: Icons.event_available_outlined,
+                              title: 'Đếm ngày yêu',
+                              subtitle: 'Nhắc lịch sự kiện',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildFeatureCard(
+                              colors: colors,
+                              textTheme: textTheme,
+                              icon: Icons.lock_outline_rounded,
+                              title: 'Chat bảo mật',
+                              subtitle: 'Mã hóa đầu cuối',
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildFeatureCard(
+                              colors: colors,
+                              textTheme: textTheme,
+                              icon: Icons.location_on_outlined,
+                              title: 'Chia sẻ vị trí',
+                              subtitle: 'Kết nối mọi lúc',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      const SizedBox(height: 24),
+                      // Primary CTA
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: colors.loveGradient,
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: isDark
+                              ? const []
+                              : [
+                                  BoxShadow(
+                                    color: colors.primaryRose.withValues(
+                                      alpha: 0.24,
+                                    ),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                        ),
+                        child: FilledButton(
+                          onPressed: _isSubmitting
+                              ? null
+                              : _handleConfirmConnection,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                          ),
+                          child: _isSubmitting
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Xác nhận kết nối'),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton(
+                        onPressed: _isSubmitting
+                            ? null
+                            : () {
+                                if (mounted) Navigator.pop(context);
+                              },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: colors.inkMuted,
+                          side: BorderSide(color: colors.border),
+                          shape: const StadiumBorder(),
+                          minimumSize: const Size(double.infinity, 50),
+                        ),
+                        child: const Text('Không phải người ấy? Thử lại'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFFBE5EA), Color(0xFFF8F2F6), Color(0xFFEAE2FF)],
-            stops: [0.0, 0.55, 1.0],
-          ),
-        ),
-        child: SafeArea(
-          child: Stack(
-            children: [
-              Positioned(
-                left: -10,
-                top: 20,
-                child: Opacity(
-                  opacity: 0.18,
-                  child: Icon(
-                    Icons.favorite_border,
-                    size: 130,
-                    color: Colors.pink.shade300,
-                  ),
-                ),
-              ),
-              Positioned(
-                right: -25,
-                bottom: 45,
-                child: Opacity(
-                  opacity: 0.08,
-                  child: Transform.rotate(
-                    angle: -0.35,
-                    child: Icon(
-                      Icons.favorite_border,
-                      size: 180,
-                      color: Colors.deepPurple.shade300,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 40,
-                top: 140,
-                child: Opacity(
-                  opacity: 0.12,
-                  child: Icon(
-                    Icons.favorite_border,
-                    size: 18,
-                    color: Colors.pink.shade200,
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 100,
-                top: 270,
-                child: Opacity(
-                  opacity: 0.12,
-                  child: Icon(
-                    Icons.favorite_border,
-                    size: 14,
-                    color: Colors.pink.shade200,
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 55,
-                top: 155,
-                child: Opacity(
-                  opacity: 0.12,
-                  child: Icon(
-                    Icons.favorite_border,
-                    size: 14,
-                    color: Colors.deepPurple.shade200,
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 30,
-                top: 330,
-                child: Opacity(
-                  opacity: 0.12,
-                  child: Icon(
-                    Icons.favorite_border,
-                    size: 12,
-                    color: Colors.deepPurple.shade200,
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 24,
-                top: 470,
-                child: Opacity(
-                  opacity: 0.1,
-                  child: Icon(
-                    Icons.favorite_border,
-                    size: 10,
-                    color: Colors.pink.shade200,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            children: [
-                              CircleAvatar(
-                                radius: 42,
-                                backgroundColor: Colors.white,
-                                child: CircleAvatar(
-                                  radius: 38,
-                                  backgroundImage: NetworkImage(
-                                    widget.userAvatarUrl,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              _namePill(name: widget.userFullName),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              const SizedBox(height: 10),
-                              Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  Container(
-                                    height: 2,
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          Colors.pink.shade300,
-                                          Colors.purple.shade200,
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  Container(
-                                    width: 62,
-                                    height: 62,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.08,
-                                          ),
-                                          blurRadius: 16,
-                                          offset: const Offset(0, 6),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Icon(
-                                      Icons.favorite_border,
-                                      color: Colors.pink.shade400,
-                                      size: 28,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              const SizedBox(height: 56),
-                            ],
-                          ),
-                        ),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              CircleAvatar(
-                                radius: 42,
-                                backgroundColor: Colors.white,
-                                child: CircleAvatar(
-                                  radius: 38,
-                                  backgroundImage: NetworkImage(
-                                    widget.partnerAvatarUrl,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              _namePill(name: widget.partnerName),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 48),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 34,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            blurRadius: 24,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              'Đã tìm thấy người ấy!',
-                              maxLines: 1,
-                              softWrap: false,
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF1F1F1F),
-                                height: 1.15,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          Text.rich(
-                            TextSpan(
-                              style: TextStyle(
-                                fontSize: 16,
-                                height: 1.45,
-                                color: Colors.brown.shade300,
-                              ),
-                              children: [
-                                const TextSpan(
-                                  text: 'Bạn có muốn kết nối với ',
-                                ),
-                                TextSpan(
-                                  text: widget.partnerName,
-                                  style: TextStyle(
-                                    color: Colors.pink.shade700,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const TextSpan(
-                                  text: ' để bắt đầu hành trình của bạn?',
-                                ),
-                              ],
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 18,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.75),
-                              borderRadius: BorderRadius.circular(18),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.04),
-                                  blurRadius: 14,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.menu_book_outlined,
-                                  color: Colors.pink.shade700,
-                                  size: 28,
-                                ),
-                                const SizedBox(height: 10),
-                                const Text(
-                                  'Nhật Ký Chung',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF222222),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 18,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.75),
-                              borderRadius: BorderRadius.circular(18),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.04),
-                                  blurRadius: 14,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.calendar_month_outlined,
-                                  color: Colors.deepPurple.shade400,
-                                  size: 28,
-                                ),
-                                const SizedBox(height: 10),
-                                const Text(
-                                  'Sự Kiện Chung',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF222222),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 58,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(29),
-                          color: Color(0xFFA03B56),
-                          // gradient: const LinearGradient(
-                          //   colors: [Color(0xFFC13E67), Color(0xFF6A58A8)],
-                          // ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(
-                                0xFF9B4A7A,
-                              ).withValues(alpha: 0.28),
-                              blurRadius: 18,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            final messenger = ScaffoldMessenger.of(context);
-                            final router = GoRouter.of(context);
-                            try {
-                              await _postCreateCouple(widget.partnerCode);
-                              if (mounted) {
-                                messenger.showSnackBar(
-                                  SnackBar(
-                                    content: Text("Đã gửi yêu cầu kết nối!"),
-                                  ),
-                                );
-                                router.go(AppRoutePaths.coupleCode);
-                              }
-                            } on DioException {
-                              if (mounted) {
-                                messenger.showSnackBar(
-                                  SnackBar(
-                                    content: Text("Lỗi khi kết nối server"),
-                                  ),
-                                );
-                              }
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(29),
-                            ),
-                          ),
-                          child: const Text(
-                            'Xác Nhận Kết Nối',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: OutlinedButton(
-                        onPressed: () {
-                          if (mounted) {
-                            Navigator.pop(context);
-                          }
-                        },
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(
-                            color: Colors.deepPurple.shade300,
-                            width: 1.5,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(28),
-                          ),
-                          backgroundColor: Colors.white.withValues(alpha: 0.45),
-                        ),
-                        child: Text(
-                          'Không phải người đó? Thử lại',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.deepPurple.shade400,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
+  Widget _buildAvatarColumn({
+    required LoveSyncColors colors,
+    required String name,
+    required String avatarUrl,
+  }) {
+    final trimmedName = name.trim();
+    final initial = trimmedName.isNotEmpty
+        ? trimmedName.characters.first.toUpperCase()
+        : '?';
+    final hasUrl = avatarUrl.trim().isNotEmpty;
 
-                    const SizedBox(height: 18),
-                  ],
-                ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 82,
+          height: 82,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: colors.primaryRose.withValues(alpha: 0.35),
+              width: 2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: colors.primaryRose.withValues(alpha: 0.12),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
+          child: ClipOval(
+            child: hasUrl
+                ? Image.network(
+                    avatarUrl,
+                    fit: BoxFit.cover,
+                    cacheWidth: 240,
+                    errorBuilder: (_, _, _) => _avatarFallback(colors, initial),
+                  )
+                : _avatarFallback(colors, initial),
+          ),
         ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: colors.primaryRoseSoft,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            trimmedName.isEmpty ? 'Bạn' : trimmedName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: colors.ink,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _avatarFallback(LoveSyncColors colors, String initial) {
+    return Container(
+      color: colors.primaryRoseSoft,
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.w800,
+          color: colors.primaryRoseDeep,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeatureCard({
+    required LoveSyncColors colors,
+    required TextTheme textTheme,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: colors.primaryRoseSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: colors.primaryRoseDeep),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelLarge?.copyWith(fontSize: 13),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.inkMuted,
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

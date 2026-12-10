@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/memory/data/datasources/memory_remote_datasource.dart';
 import 'package:lovesync_mobile/features/memory/data/repositories/memory_repository_impl.dart';
 import 'package:lovesync_mobile/features/memory/domain/usecases/post_create_memory.dart';
@@ -89,24 +90,33 @@ class _ShareMemorySheetState extends State<ShareMemorySheet> {
   }
 
   Future<void> _showImageSourcePicker() async {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
     await showModalBottomSheet<void>(
       context: context,
+      backgroundColor: colors.surface,
       showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Lưu khoảnh khắc ngay bây giờ',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              Text(
+                'Đổi ảnh kỷ niệm',
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 18),
               Row(
                 children: [
                   Expanded(
                     child: _SourceButton(
+                      colors: colors,
                       icon: Icons.camera_alt_outlined,
                       label: 'Chụp ngay',
                       onPressed: () {
@@ -118,6 +128,7 @@ class _ShareMemorySheetState extends State<ShareMemorySheet> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _SourceButton(
+                      colors: colors,
                       icon: Icons.photo_library_outlined,
                       label: 'Chọn ảnh',
                       onPressed: () {
@@ -183,128 +194,112 @@ class _ShareMemorySheetState extends State<ShareMemorySheet> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+
     return Material(
-      color: const Color(0xFFFFF8FA),
+      color: colors.background,
       borderRadius: widget.isPage
           ? BorderRadius.zero
-          : const BorderRadius.vertical(top: Radius.circular(24)),
+          : const BorderRadius.vertical(top: Radius.circular(28)),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
           SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.fromLTRB(
-              18,
+              20,
               10,
-              18,
+              20,
               32 + MediaQuery.viewInsetsOf(context).bottom,
             ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (!widget.isPage)
                   Center(
                     child: Container(
-                      width: 42,
-                      height: 5,
+                      width: 40,
+                      height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD8C8CD),
-                        borderRadius: BorderRadius.circular(99),
+                        color: colors.border,
+                        borderRadius: BorderRadius.circular(999),
                       ),
                     ),
                   ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Expanded(
-                      child: Text(
-                        'Chia sẻ khoảnh khắc',
-                        style: TextStyle(
-                          color: Color(0xFFA03B56),
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
                     IconButton(
                       onPressed: _isLoading
                           ? null
                           : () => Navigator.pop(context),
                       icon: Icon(
-                        widget.isPage ? Icons.arrow_back : Icons.close,
+                        widget.isPage
+                            ? Icons.arrow_back_rounded
+                            : Icons.close_rounded,
                       ),
                     ),
+                    Expanded(
+                      child: Text(
+                        'Lưu khoảnh khắc',
+                        textAlign: TextAlign.center,
+                        style: textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 48),
                   ],
                 ),
                 const SizedBox(height: 12),
-                _buildImageCard(),
-                if (_capturedAt != null) ...[
-                  const SizedBox(height: 12),
-                  _buildCapturedTime(),
-                ],
-                const SizedBox(height: 24),
-                const Text(
-                  'Nội dung kỷ niệm *',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _contentController,
-                  maxLines: 5,
-                  minLines: 4,
-                  maxLength: 1000,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    hintText: 'Điều gì khiến khoảnh khắc này trở nên đáng nhớ?',
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: Color(0xFFF0DDE3)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFA03B56),
-                        width: 1.5,
-                      ),
+                _buildImageCard(colors, textTheme),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: TextField(
+                    controller: _contentController,
+                    maxLines: 5,
+                    minLines: 3,
+                    maxLength: 1000,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      counterText: '',
+                      hintText:
+                          'Điều gì khiến khoảnh khắc này trở nên đáng nhớ?',
                     ),
                   ),
                 ),
-                const SizedBox(height: 30),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
+                const SizedBox(height: 18),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: colors.loveGradient,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
                   child: FilledButton.icon(
                     onPressed: _isLoading ? null : _createMemory,
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFA03B56),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
                     ),
-                    icon: const Icon(Icons.favorite),
-                    label: const Text(
-                      'Chia sẻ ngay',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    icon: const Icon(Icons.favorite_rounded, size: 18),
+                    label: const Text('Chia sẻ ngay'),
                   ),
                 ),
               ],
             ),
           ),
           if (_isLoading)
-            const Positioned.fill(
+            Positioned.fill(
               child: ColoredBox(
-                color: Colors.black38,
+                color: colors.background.withValues(alpha: 0.72),
                 child: Center(
-                  child: CircularProgressIndicator(color: Color(0xFFA03B56)),
+                  child: CircularProgressIndicator(color: colors.primaryRose),
                 ),
               ),
             ),
@@ -313,44 +308,18 @@ class _ShareMemorySheetState extends State<ShareMemorySheet> {
     );
   }
 
-  Widget _buildCapturedTime() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFEAF0),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.schedule, size: 19, color: Color(0xFFA03B56)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Khoảnh khắc lúc ${DateFormat('HH:mm, dd/MM/yyyy').format(_capturedAt!)}',
-              style: const TextStyle(
-                color: Color(0xFFA03B56),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildImageCard() {
+  Widget _buildImageCard(LoveSyncColors colors, TextTheme textTheme) {
     final image = _selectedImage;
     return GestureDetector(
       onTap: _showImageSourcePicker,
       child: Container(
         width: double.infinity,
-        height: 260,
+        height: 290,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFF0DDE3)),
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: colors.border),
         ),
         child: image == null
             ? Column(
@@ -358,43 +327,108 @@ class _ShareMemorySheetState extends State<ShareMemorySheet> {
                 children: [
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFFEAF0),
+                    decoration: BoxDecoration(
+                      color: colors.primaryRoseSoft,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.add_a_photo_outlined,
-                      size: 38,
-                      color: Color(0xFFA03B56),
+                      size: 36,
+                      color: colors.primaryRose,
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     'Chụp hoặc chọn khoảnh khắc',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  const SizedBox(height: 5),
-                  const Text(
+                  const SizedBox(height: 4),
+                  Text(
                     'Thời gian sẽ được lưu tự động',
-                    style: TextStyle(color: Colors.grey),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.inkMuted,
+                    ),
                   ),
                 ],
               )
             : Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.file(image, fit: BoxFit.cover),
+                  Image.file(image, fit: BoxFit.cover, cacheWidth: 900),
+                  if (_capturedAt != null)
+                    Positioned(
+                      left: 12,
+                      bottom: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.56),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.schedule_rounded,
+                              size: 14,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              DateFormat(
+                                'HH:mm · dd/MM/yyyy',
+                              ).format(_capturedAt!),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   Positioned(
                     right: 12,
                     bottom: 12,
-                    child: FilledButton.icon(
-                      onPressed: widget.onRetake ?? _showImageSourcePicker,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.black.withValues(alpha: 0.65),
-                      ),
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: Text(
-                        widget.onRetake == null ? 'Đổi ảnh' : 'Chụp lại',
+                    child: Material(
+                      color: Colors.black.withValues(alpha: 0.56),
+                      borderRadius: BorderRadius.circular(999),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: widget.onRetake ?? _showImageSourcePicker,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.refresh_rounded,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                widget.onRetake == null
+                                    ? 'Đổi ảnh'
+                                    : 'Chụp lại',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -407,11 +441,13 @@ class _ShareMemorySheetState extends State<ShareMemorySheet> {
 
 class _SourceButton extends StatelessWidget {
   const _SourceButton({
+    required this.colors,
     required this.icon,
     required this.label,
     required this.onPressed,
   });
 
+  final LoveSyncColors colors;
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
@@ -422,14 +458,15 @@ class _SourceButton extends StatelessWidget {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 18),
-        foregroundColor: const Color(0xFFA03B56),
-        side: const BorderSide(color: Color(0xFFE7B8C5)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        foregroundColor: colors.primaryRoseDeep,
+        side: BorderSide(color: colors.border),
+        backgroundColor: colors.surfaceWarm,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 30),
+          Icon(icon, size: 28, color: colors.primaryRose),
           const SizedBox(height: 8),
           Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
         ],
