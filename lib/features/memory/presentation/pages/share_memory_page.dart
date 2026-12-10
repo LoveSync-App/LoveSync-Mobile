@@ -254,49 +254,41 @@ class _ShareMemorySheetState extends State<ShareMemorySheet> {
                 ),
                 const SizedBox(height: 12),
                 _buildImageCard(colors, textTheme),
-                if (_capturedAt != null) ...[
-                  const SizedBox(height: 12),
-                  _buildCapturedTime(colors, textTheme),
-                ],
                 const SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: colors.surface,
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: colors.border),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        controller: _contentController,
-                        maxLines: 5,
-                        minLines: 3,
-                        maxLength: 1000,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
-                          hintText:
-                              'Điều gì khiến khoảnh khắc này trở nên đáng nhớ?',
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: colors.loveGradient,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: FilledButton.icon(
-                          onPressed: _isLoading ? null : _createMemory,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
-                          ),
-                          icon: const Icon(Icons.favorite_rounded, size: 18),
-                          label: const Text('Chia sẻ ngay'),
-                        ),
-                      ),
-                    ],
+                  child: TextField(
+                    controller: _contentController,
+                    maxLines: 5,
+                    minLines: 3,
+                    maxLength: 1000,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      counterText: '',
+                      hintText:
+                          'Điều gì khiến khoảnh khắc này trở nên đáng nhớ?',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: colors.loveGradient,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: FilledButton.icon(
+                    onPressed: _isLoading ? null : _createMemory,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                    ),
+                    icon: const Icon(Icons.favorite_rounded, size: 18),
+                    label: const Text('Chia sẻ ngay'),
                   ),
                 ),
               ],
@@ -316,44 +308,13 @@ class _ShareMemorySheetState extends State<ShareMemorySheet> {
     );
   }
 
-  Widget _buildCapturedTime(LoveSyncColors colors, TextTheme textTheme) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: colors.primaryRoseSoft,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.schedule_rounded,
-            size: 18,
-            color: colors.primaryRoseDeep,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Khoảnh khắc lúc ${DateFormat('HH:mm · dd/MM/yyyy').format(_capturedAt!)}',
-              style: textTheme.bodyMedium?.copyWith(
-                color: colors.primaryRoseDeep,
-                fontWeight: FontWeight.w600,
-                fontSize: 13.5,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildImageCard(LoveSyncColors colors, TextTheme textTheme) {
     final image = _selectedImage;
     return GestureDetector(
       onTap: _showImageSourcePicker,
       child: Container(
         width: double.infinity,
-        height: 270,
+        height: 290,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: colors.surface,
@@ -396,6 +357,42 @@ class _ShareMemorySheetState extends State<ShareMemorySheet> {
                 fit: StackFit.expand,
                 children: [
                   Image.file(image, fit: BoxFit.cover, cacheWidth: 900),
+                  if (_capturedAt != null)
+                    Positioned(
+                      left: 12,
+                      bottom: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.56),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.schedule_rounded,
+                              size: 14,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              DateFormat(
+                                'HH:mm · dd/MM/yyyy',
+                              ).format(_capturedAt!),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   Positioned(
                     right: 12,
                     bottom: 12,
