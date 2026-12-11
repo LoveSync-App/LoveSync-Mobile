@@ -94,6 +94,26 @@ jobs:
           RESOLVED_URL="${API_BASE_URL:-http://10.0.2.2:8080/api}"
           echo "API_BASE_URL=${RESOLVED_URL}" > .env
 
+      - name: Configure Android Release Signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "${ANDROID_KEYSTORE_BASE64}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD}" ] && [ -n "${ANDROID_KEY_ALIAS}" ]; then
+            echo "${ANDROID_KEYSTORE_BASE64}" | base64 -d > android/app/lovesync-release.jks
+            {
+              echo "storePassword=${ANDROID_KEYSTORE_PASSWORD}"
+              echo "keyPassword=${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+              echo "keyAlias=${ANDROID_KEY_ALIAS}"
+              echo "storeFile=lovesync-release.jks"
+            } > android/key.properties
+            echo "Release signing configured."
+          else
+            echo "Release signing secrets not fully set — falling back to debug signing."
+          fi
+
       - name: Install Flutter dependencies
         run: flutter pub get
 
