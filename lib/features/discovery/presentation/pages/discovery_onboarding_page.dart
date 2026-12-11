@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
@@ -216,6 +217,17 @@ class _DiscoveryOnboardingPageState extends State<DiscoveryOnboardingPage> {
         _savedProfile = saved;
         _isSubmitting = false;
       });
+    } on DioException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      final serverMsg = e.response?.data is Map
+          ? (e.response?.data['message']?.toString() ?? '')
+          : '';
+      _showSnack(
+        serverMsg.isNotEmpty
+            ? 'Lưu hồ sơ thất bại: $serverMsg'
+            : 'Kết nối AI hơi chậm, vui lòng thử bấm lại nhé.',
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
