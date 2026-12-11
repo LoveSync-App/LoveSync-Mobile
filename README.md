@@ -27,6 +27,22 @@
 
 ---
 
+## Kiến trúc hệ thống
+
+```mermaid
+flowchart LR
+    App["LoveSync Mobile (Flutter)"] -->|"REST API & Socket.IO"| BE["LoveSync Backend (NestJS :8080)"]
+
+    BE --> Mongo[("MongoDB 7 (Database)")]
+    BE --> Redis[("Redis 7 (Cache & OTP)")]
+    BE --> MinIO[("MinIO S3 (Media)")]
+    BE --> AI["OpenAI-Compatible AI"]
+    BE --> LiveKit["LiveKit Cloud (WebRTC)"]
+    BE --> FCM["Firebase FCM & SMTP"]
+```
+
+---
+
 ## Công nghệ sử dụng
 
 - **Framework:** Flutter (Dart SDK `^3.10.1`), `go_router`, `provider`, `dio`, `flutter_dotenv`
