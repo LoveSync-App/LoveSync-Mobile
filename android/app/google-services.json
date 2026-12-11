@@ -14,11 +14,63 @@
       },
       "oauth_client": [
         {
+          "client_id": "375400582595-irlbfd13jdvud9okpjfmk2g0miin3stk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.lovesync_mobile",
+            "certificate_hash": "28de83525cdf1549f4a220b62084960806a994a0"
+          }
+        },
+        {
           "client_id": "375400582595-kqkqcdkpkjo71j15973eg05avnptkib2.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.example.lovesync_mobile",
             "certificate_hash": "bb029ac6d7b455518e8ef24b3c3e3aeaf7833061"
+          }
+        },
+        {
+          "client_id": "375400582595-qq5bfsi9mceaicleb4ksann04lfosh5p.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD4GENp4vEKHfds1P9LUddTOMw4q_2fH3E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "375400582595-qq5bfsi9mceaicleb4ksann04lfosh5p.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "375400582595-l5o6pjh8hv454q66fcc78kothp32qft8.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.lovesyncMobile"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:375400582595:android:c781c438ae6502ffa3c176",
+        "android_client_info": {
+          "package_name": "com.lovesync.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "375400582595-ufhmclias74nv77tpbelbo985o14rkd4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lovesync.app",
+            "certificate_hash": "28de83525cdf1549f4a220b62084960806a994a0"
           }
         },
         {
