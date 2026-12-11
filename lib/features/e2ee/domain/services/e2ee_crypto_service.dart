@@ -18,6 +18,16 @@ import 'package:pointycastle/key_generators/rsa_key_generator.dart';
 import 'package:pointycastle/macs/hmac.dart';
 import 'package:pointycastle/random/fortuna_random.dart';
 
+class PreGeneratedRsaKeyPair {
+  const PreGeneratedRsaKeyPair({
+    required this.publicKey,
+    required this.privateKeyJson,
+  });
+
+  final E2eePublicKey publicKey;
+  final String privateKeyJson;
+}
+
 class GeneratedE2eeKeys {
   const GeneratedE2eeKeys({
     required this.publicKey,
@@ -45,23 +55,27 @@ class LocalE2eeKeys {
 class E2eeCryptoService {
   E2eeCryptoService({Random? random}) : _random = random ?? Random.secure();
 
-  static const int recommendedIterations = 600000;
+  static const int recommendedIterations = 100000;
   static const int _aesKeyBytes = 32;
   static const int _aesGcmIvBytes = 12;
   static const int _aesGcmTagBytes = 16;
 
   final Random _random;
 
-  GeneratedE2eeKeys generateAndProtectKeys({
+  PreGeneratedRsaKeyPair generateRawRsaKeyPair() {
+    final keyPair = _generateRsaKeyPair();
+    return PreGeneratedRsaKeyPair(
+      publicKey: _publicKeyToJwk(keyPair.publicKey),
+      privateKeyJson: _privateKeyToJson(keyPair.privateKey),
+    );
+  }
+
+  GeneratedE2eeKeys protectPreGeneratedKeys({
+    required PreGeneratedRsaKeyPair keyPair,
     required String recoveryCode,
     int iterations = recommendedIterations,
   }) {
     _validateRecoveryCode(recoveryCode);
-
-    final keyPair = _generateRsaKeyPair();
-    final publicKey = keyPair.publicKey;
-    final privateKey = keyPair.privateKey;
-    final privateKeyJson = _privateKeyToJson(privateKey);
 
     final salt = randomBytes(16);
     final iv = randomBytes(_aesGcmIvBytes);
@@ -73,12 +87,12 @@ class E2eeCryptoService {
     final encrypted = _aesGcmEncrypt(
       key: derivedKey,
       iv: iv,
-      plaintext: Uint8List.fromList(utf8.encode(privateKeyJson)),
+      plaintext: Uint8List.fromList(utf8.encode(keyPair.privateKeyJson)),
     );
 
     return GeneratedE2eeKeys(
-      publicKey: _publicKeyToJwk(publicKey),
-      privateKeyJson: privateKeyJson,
+      publicKey: keyPair.publicKey,
+      privateKeyJson: keyPair.privateKeyJson,
       encryptedPrivateKey: EncryptedPrivateKeyBackup(
         algorithm: 'AES-256-GCM',
         kdf: 'PBKDF2-HMAC-SHA256',
@@ -88,6 +102,19 @@ class E2eeCryptoService {
         authTag: base64Encode(encrypted.authTag),
         ciphertext: base64Encode(encrypted.ciphertext),
       ),
+    );
+  }
+
+  GeneratedE2eeKeys generateAndProtectKeys({
+    required String recoveryCode,
+    int iterations = recommendedIterations,
+  }) {
+    _validateRecoveryCode(recoveryCode);
+    final rawKeyPair = generateRawRsaKeyPair();
+    return protectPreGeneratedKeys(
+      keyPair: rawKeyPair,
+      recoveryCode: recoveryCode,
+      iterations: iterations,
     );
   }
 
