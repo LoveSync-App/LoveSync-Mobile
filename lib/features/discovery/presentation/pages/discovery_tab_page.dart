@@ -4,7 +4,9 @@ import 'package:lovesync_mobile/core/network/dio_client.dart';
 import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/discovery/data/datasources/discovery_remote_datasource.dart';
 import 'package:lovesync_mobile/features/discovery/domain/entities/discovery_models.dart';
+import 'package:lovesync_mobile/features/discovery/presentation/pages/discovery_matches_page.dart';
 import 'package:lovesync_mobile/features/discovery/presentation/pages/discovery_onboarding_page.dart';
+import 'package:lovesync_mobile/features/discovery/presentation/pages/match_chat_page.dart';
 import 'package:lovesync_mobile/features/discovery/presentation/widgets/discovery_sheets.dart';
 import 'package:lovesync_mobile/features/discovery/presentation/widgets/discovery_swipe_card.dart';
 import 'package:provider/provider.dart';
@@ -127,13 +129,28 @@ class _DiscoveryTabPageState extends State<DiscoveryTabPage> {
       );
       if (!mounted) return;
       if (result.matched && result.match != null) {
-        await showDialog<void>(
+        final match = result.match!;
+        final openChat = await showDialog<bool>(
           context: context,
           builder: (_) => MatchCelebrationDialog(
-            match: result.match!,
+            match: match,
             myAvatar: _myProfile?.avatar ?? '',
           ),
         );
+        if (openChat == true && mounted) {
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => MatchChatPage(
+                matchId: match.id,
+                partnerId: match.partnerId,
+                partnerName: match.partnerName,
+                partnerAvatar: match.partnerAvatar,
+                compatibilityScore: match.compatibilityScore,
+                initialIcebreakers: match.aiIcebreakers,
+              ),
+            ),
+          );
+        }
       }
       if (_candidates.isEmpty && mounted) {
         final more = await _datasource.getFeed();
@@ -271,6 +288,21 @@ class _DiscoveryTabPageState extends State<DiscoveryTabPage> {
               ],
             ),
           ),
+        ),
+        const SizedBox(width: 8),
+        _toolbarIconButton(
+          icon: Icons.chat_bubble_outline_rounded,
+          tooltip: 'Hợp gu & Chat',
+          colors: colors,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => DiscoveryMatchesPage(
+                  myAvatar: _myProfile?.avatar ?? '',
+                ),
+              ),
+            );
+          },
         ),
         const SizedBox(width: 8),
         _toolbarIconButton(

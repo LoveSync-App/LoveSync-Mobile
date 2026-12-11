@@ -323,3 +323,180 @@ class DiscoveryQuizCatalog {
   final List<QuizQuestion> questions;
   final List<String> interests;
 }
+
+class LikeReceivedItem {
+  const LikeReceivedItem({
+    required this.userId,
+    required this.name,
+    required this.avatar,
+    required this.age,
+    required this.province,
+    required this.bio,
+    required this.interests,
+    required this.compatibilityScore,
+    required this.compatibilityReason,
+  });
+
+  final String userId;
+  final String name;
+  final String avatar;
+  final int age;
+  final String province;
+  final String bio;
+  final List<String> interests;
+  final int compatibilityScore;
+  final String compatibilityReason;
+
+  factory LikeReceivedItem.fromJson(Map<String, dynamic> json) {
+    final rawInterests = (json['interests'] as List?) ?? const [];
+    return LikeReceivedItem(
+      userId: json['userId']?.toString() ?? '',
+      name: json['name']?.toString() ?? 'Người dùng LoveSync',
+      avatar: ApiConstants.resolveMediaUrl(json['avatar']?.toString() ?? ''),
+      age: (json['age'] as num?)?.toInt() ?? 22,
+      province: json['province']?.toString() ?? '',
+      bio: json['bio']?.toString() ?? '',
+      interests: rawInterests.map((e) => e.toString()).toList(),
+      compatibilityScore: (json['compatibilityScore'] as num?)?.toInt() ?? 80,
+      compatibilityReason: json['compatibilityReason']?.toString() ?? '',
+    );
+  }
+}
+
+class MatchSummary {
+  const MatchSummary({
+    required this.id,
+    required this.partnerId,
+    required this.partnerName,
+    required this.partnerAvatar,
+    required this.compatibilityScore,
+    required this.compatibilityReason,
+    required this.aiIcebreakers,
+    this.partnerAge,
+    this.partnerProvince = '',
+    this.coupleRequestBy,
+    this.lastMessagePreview = '',
+    this.lastMessageAt,
+  });
+
+  final String id;
+  final String partnerId;
+  final String partnerName;
+  final String partnerAvatar;
+  final int? partnerAge;
+  final String partnerProvince;
+  final int compatibilityScore;
+  final String compatibilityReason;
+  final List<String> aiIcebreakers;
+  final String? coupleRequestBy;
+  final String lastMessagePreview;
+  final DateTime? lastMessageAt;
+
+  factory MatchSummary.fromJson(Map<String, dynamic> json) {
+    final rawIcebreakers = (json['aiIcebreakers'] as List?) ?? const [];
+    final rawTime = json['lastMessageAt']?.toString();
+    return MatchSummary(
+      id: json['id']?.toString() ?? '',
+      partnerId: json['partnerId']?.toString() ?? '',
+      partnerName: json['partnerName']?.toString() ?? 'Người dùng LoveSync',
+      partnerAvatar: ApiConstants.resolveMediaUrl(
+        json['partnerAvatar']?.toString() ?? '',
+      ),
+      partnerAge: (json['partnerAge'] as num?)?.toInt(),
+      partnerProvince: json['partnerProvince']?.toString() ?? '',
+      compatibilityScore: (json['compatibilityScore'] as num?)?.toInt() ?? 80,
+      compatibilityReason: json['compatibilityReason']?.toString() ?? '',
+      aiIcebreakers: rawIcebreakers.map((e) => e.toString()).toList(),
+      coupleRequestBy: json['coupleRequestBy']?.toString(),
+      lastMessagePreview: json['lastMessagePreview']?.toString() ?? '',
+      lastMessageAt: rawTime != null ? DateTime.tryParse(rawTime) : null,
+    );
+  }
+}
+
+class MatchMessageItem {
+  const MatchMessageItem({
+    required this.id,
+    required this.matchId,
+    required this.senderId,
+    required this.type,
+    required this.content,
+    required this.imageUrl,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String matchId;
+  final String senderId;
+  final String type;
+  final String content;
+  final String imageUrl;
+  final DateTime createdAt;
+
+  factory MatchMessageItem.fromJson(Map<String, dynamic> json) {
+    final rawTime = json['createdAt']?.toString();
+    return MatchMessageItem(
+      id: json['id']?.toString() ?? '',
+      matchId: json['matchId']?.toString() ?? '',
+      senderId: json['senderId']?.toString() ?? '',
+      type: json['type']?.toString() ?? 'TEXT',
+      content: json['content']?.toString() ?? '',
+      imageUrl: ApiConstants.resolveMediaUrl(
+        json['imageUrl']?.toString() ?? '',
+      ),
+      createdAt: (rawTime != null ? DateTime.tryParse(rawTime) : null) ??
+          DateTime.now(),
+    );
+  }
+}
+
+class MatchMessagesResponse {
+  const MatchMessagesResponse({
+    required this.matchId,
+    required this.status,
+    required this.aiIcebreakers,
+    required this.messages,
+    this.coupleRequestBy,
+  });
+
+  final String matchId;
+  final String status;
+  final String? coupleRequestBy;
+  final List<String> aiIcebreakers;
+  final List<MatchMessageItem> messages;
+
+  factory MatchMessagesResponse.fromJson(Map<String, dynamic> json) {
+    final rawIce = (json['aiIcebreakers'] as List?) ?? const [];
+    final rawMsgs = (json['messages'] as List?) ?? const [];
+    return MatchMessagesResponse(
+      matchId: json['matchId']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'ACTIVE',
+      coupleRequestBy: json['coupleRequestBy']?.toString(),
+      aiIcebreakers: rawIce.map((e) => e.toString()).toList(),
+      messages: rawMsgs
+          .whereType<Map>()
+          .map((e) => MatchMessageItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+}
+
+class CoupleRequestResult {
+  const CoupleRequestResult({
+    required this.upgraded,
+    this.coupleId,
+    this.coupleRequestBy,
+  });
+
+  final bool upgraded;
+  final String? coupleId;
+  final String? coupleRequestBy;
+
+  factory CoupleRequestResult.fromJson(Map<String, dynamic> json) {
+    return CoupleRequestResult(
+      upgraded: json['upgraded'] == true,
+      coupleId: json['coupleId']?.toString(),
+      coupleRequestBy: json['coupleRequestBy']?.toString(),
+    );
+  }
+}

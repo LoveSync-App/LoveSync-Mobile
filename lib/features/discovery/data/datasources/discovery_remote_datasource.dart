@@ -139,4 +139,64 @@ class DiscoveryRemoteDatasource {
     final rawUrl = data['url']?.toString() ?? '';
     return ApiConstants.resolveMediaUrl(rawUrl);
   }
+
+  Future<List<LikeReceivedItem>> getLikesReceived() async {
+    final response = await _dio.get('/discovery/likes-received');
+    final list = (response.data['data'] as List?) ?? const [];
+    return list
+        .whereType<Map>()
+        .map((e) => LikeReceivedItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<List<MatchSummary>> getMatches() async {
+    final response = await _dio.get('/discovery/matches');
+    final list = (response.data['data'] as List?) ?? const [];
+    return list
+        .whereType<Map>()
+        .map((e) => MatchSummary.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<MatchMessagesResponse> getMatchMessages(
+    String matchId, {
+    int limit = 50,
+  }) async {
+    final response = await _dio.get(
+      '/discovery/matches/$matchId/messages',
+      queryParameters: {'limit': limit},
+    );
+    final data = Map<String, dynamic>.from(response.data['data'] as Map);
+    return MatchMessagesResponse.fromJson(data);
+  }
+
+  Future<MatchMessageItem> sendMatchMessage({
+    required String matchId,
+    String type = 'TEXT',
+    String content = '',
+    String imageUrl = '',
+  }) async {
+    final response = await _dio.post(
+      '/discovery/matches/$matchId/messages',
+      data: {
+        'type': type,
+        'content': content,
+        if (imageUrl.isNotEmpty) 'imageUrl': imageUrl,
+      },
+    );
+    final data = Map<String, dynamic>.from(response.data['data'] as Map);
+    return MatchMessageItem.fromJson(data);
+  }
+
+  Future<void> unmatch(String matchId) async {
+    await _dio.delete('/discovery/matches/$matchId');
+  }
+
+  Future<CoupleRequestResult> requestOfficialCouple(String matchId) async {
+    final response = await _dio.post(
+      '/discovery/matches/$matchId/couple-request',
+    );
+    final data = Map<String, dynamic>.from(response.data['data'] as Map);
+    return CoupleRequestResult.fromJson(data);
+  }
 }
