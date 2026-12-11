@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:lovesync_mobile/app_routes.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/call/presentation/providers/call_provider.dart';
 import 'package:lovesync_mobile/features/couple/data/datasources/couple_remote_datasource.dart';
 import 'package:lovesync_mobile/features/couple/data/repositories/couple_repository_impl.dart';
@@ -93,30 +94,60 @@ class _RealtimeMessagePageState extends State<RealtimeMessagePage> {
       ),
     );
 
-    _currentUserId = context.read<AuthProvider>().userId;
+    final authProvider = context.read<AuthProvider>();
+    _authProvider = authProvider;
+    _authProvider?.addListener(_handleAuthChanged);
+    _currentUserId = authProvider.userId;
     _scrollController.addListener(_handleScroll);
     _loadCoupleInfo();
     _loadRecentMessages();
     _loadPartnerPresence();
-    _connectSocket();
+    _connectSocket(token: authProvider.accessToken);
   }
+
+  AuthProvider? _authProvider;
+  String _connectedSocketToken = '';
 
   @override
   void dispose() {
-    _messageSubscription?.cancel();
-    _connectionSubscription?.cancel();
-    _presenceSubscription?.cancel();
-    _chatSocketDatasource?.dispose();
+    _authProvider?.removeListener(_handleAuthChanged);
+    _disconnectSocket();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _connectSocket() {
-    final token = context.read<AuthProvider>().accessToken;
-    if (token.isEmpty) return;
+  void _handleAuthChanged() {
+    if (!mounted) return;
+    final nextToken = _authProvider?.accessToken ?? '';
+    if (nextToken == _connectedSocketToken) return;
+    _disconnectSocket();
+    if (nextToken.isNotEmpty) {
+      _connectSocket(token: nextToken);
+    } else if (mounted) {
+      setState(() => _isSocketConnected = false);
+    }
+  }
 
-    final datasource = ChatSocketDatasource(token: token);
+  void _disconnectSocket() {
+    _messageSubscription?.cancel();
+    _messageSubscription = null;
+    _connectionSubscription?.cancel();
+    _connectionSubscription = null;
+    _presenceSubscription?.cancel();
+    _presenceSubscription = null;
+    _chatSocketDatasource?.dispose();
+    _chatSocketDatasource = null;
+    _connectedSocketToken = '';
+  }
+
+  void _connectSocket({String? token}) {
+    final effectiveToken = token ?? context.read<AuthProvider>().accessToken;
+    if (effectiveToken.isEmpty) return;
+
+    _disconnectSocket();
+    _connectedSocketToken = effectiveToken;
+    final datasource = ChatSocketDatasource(token: effectiveToken);
     _chatSocketDatasource = datasource;
 
     _messageSubscription = datasource.messages.listen(
@@ -465,54 +496,117 @@ class _RealtimeMessagePageState extends State<RealtimeMessagePage> {
 
   Future<void> _showLocationActions() async {
     if (_isSending) return;
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final action = await showModalBottomSheet<_LocationAction>(
       context: context,
+      backgroundColor: colors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       showDragHandle: true,
-      builder: (context) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Chia sẻ vị trí',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: colors.ink,
+                ),
               ),
-              const SizedBox(height: 8),
-              const Text(
+              const SizedBox(height: 6),
+              Text(
                 'Chọn gửi một vị trí cố định hoặc chia sẻ trực tiếp.',
-                style: TextStyle(color: Color(0xFF70757A)),
+                style: textTheme.bodySmall?.copyWith(color: colors.inkMuted),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFFFE7ED),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                tileColor: colors.surfaceWarm,
+                leading: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colors.primaryRoseSoft,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
                   child: Icon(
                     Icons.location_on_rounded,
-                    color: Color(0xFFA03B56),
+                    color: colors.primaryRose,
                   ),
                 ),
-                title: const Text('Gửi vị trí hiện tại'),
-                subtitle: const Text('Gửi một vị trí cố định vào tin nhắn'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                title: Text(
+                  'Gửi vị trí hiện tại',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: colors.ink,
+                  ),
+                ),
+                subtitle: Text(
+                  'Gửi một vị trí cố định vào tin nhắn',
+                  style: TextStyle(color: colors.inkMuted, fontSize: 12.5),
+                ),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.inkMuted,
+                ),
                 onTap: () =>
-                    Navigator.of(context).pop(_LocationAction.snapshot),
+                    Navigator.of(sheetContext).pop(_LocationAction.snapshot),
               ),
+              const SizedBox(height: 10),
               ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFE8F0FF),
-                  child: Icon(Icons.near_me_rounded, color: Color(0xFF4C79C6)),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
-                title: const Text('Chia sẻ vị trí trực tiếp'),
-                subtitle: const Text(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                tileColor: colors.surfaceWarm,
+                leading: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF5B8DEF).withValues(
+                      alpha: isDark ? 0.22 : 0.14,
+                    ),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.near_me_rounded,
+                    color: Color(0xFF5B8DEF),
+                  ),
+                ),
+                title: Text(
+                  'Chia sẻ vị trí trực tiếp',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: colors.ink,
+                  ),
+                ),
+                subtitle: Text(
                   'Người ấy theo dõi vị trí mới nhất trên map',
+                  style: TextStyle(color: colors.inkMuted, fontSize: 12.5),
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).pop(_LocationAction.live),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.inkMuted,
+                ),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_LocationAction.live),
               ),
             ],
           ),
@@ -556,6 +650,7 @@ class _RealtimeMessagePageState extends State<RealtimeMessagePage> {
     final entity = await _decryptMessageIfNeeded(
       message.toEntity(isMine: isMine),
     );
+    if (!mounted) return;
     final messageId = message.id;
     final existingIndex = messageId == null
         ? -1
@@ -654,10 +749,11 @@ class _RealtimeMessagePageState extends State<RealtimeMessagePage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.loveColors;
     final timelineItems = _buildTimelineItems();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF7F9),
+      backgroundColor: colors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -672,11 +768,17 @@ class _RealtimeMessagePageState extends State<RealtimeMessagePage> {
             ),
             Expanded(
               child: _isLoadingMessages
-                  ? const Center(child: CircularProgressIndicator())
+                  ? Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        color: colors.primaryRose,
+                      ),
+                    )
                   : _messages.isEmpty
                   ? const EmptyChatPlaceholder()
                   : ListView.separated(
                       controller: _scrollController,
+                      physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
                       itemCount:
                           timelineItems.length + (_isLoadingMore ? 1 : 0),
@@ -684,11 +786,14 @@ class _RealtimeMessagePageState extends State<RealtimeMessagePage> {
                           const SizedBox(height: 12),
                       itemBuilder: (context, index) {
                         if (_isLoadingMore && index == 0) {
-                          return const Center(
+                          return Center(
                             child: SizedBox(
                               width: 22,
                               height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: colors.primaryRose,
+                              ),
                             ),
                           );
                         }
@@ -757,25 +862,20 @@ class _DateDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.loveColors;
     return Center(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.86),
+          color: colors.surface,
           borderRadius: BorderRadius.circular(999),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          border: Border.all(color: colors.border),
         ),
         child: Text(
           _formatDateLabel(date),
-          style: const TextStyle(
-            color: Color(0xFF8A8F96),
-            fontSize: 12,
+          style: TextStyle(
+            color: colors.inkMuted,
+            fontSize: 11.5,
             fontWeight: FontWeight.w600,
           ),
         ),

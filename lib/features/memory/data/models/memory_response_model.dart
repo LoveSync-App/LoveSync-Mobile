@@ -16,7 +16,8 @@ class MemoryResponseModel {
       id: json['_id'],
       fileUrl: json['file_url'],
       description: json['description'],
-      time: (DateTime.tryParse(json['time'].toString()) ?? DateTime.now()),
+      time: (DateTime.tryParse(json['time'].toString()) ?? DateTime.now())
+          .toLocal(),
     );
   }
 }

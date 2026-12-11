@@ -18,6 +18,16 @@ class E2eeManager {
   final E2eeCryptoService _cryptoService;
 
   E2eeKeyBundle? _partnerKeyCache;
+  final Map<String, String> _privateKeyCache = {};
+
+  void clearCachedKeys([String? userId]) {
+    if (userId != null) {
+      _privateKeyCache.remove(userId);
+    } else {
+      _privateKeyCache.clear();
+    }
+    _partnerKeyCache = null;
+  }
 
   Future<bool> hasLocalKeys(String userId) async {
     final privateKey = await _repository.readPrivateKeyJson(userId);
@@ -49,6 +59,7 @@ class E2eeManager {
       publicKeyJson: jsonEncode(serverBundle.publicKey.toJson()),
       keyVersion: serverBundle.keyVersion,
     );
+    _privateKeyCache[userId] = generated.privateKeyJson;
   }
 
   Future<void> recoverKeys({
@@ -72,6 +83,7 @@ class E2eeManager {
       publicKeyJson: jsonEncode(serverBundle.publicKey.toJson()),
       keyVersion: serverBundle.keyVersion,
     );
+    _privateKeyCache[userId] = privateKeyJson;
   }
 
   Future<E2eeMessageEncryption?> tryEncryptText({
@@ -132,19 +144,33 @@ class E2eeManager {
     required E2eeMessageEncryption? encryption,
   }) async {
     if (encryption == null) return null;
-    final privateKeyJson = await _repository.readPrivateKeyJson(userId);
+    final privateKeyJson = await _getCachedPrivateKeyJson(userId);
     if (privateKeyJson == null || privateKeyJson.isEmpty) {
       return 'Tin nhắn đã mã hóa. Vui lòng nhập mã khôi phục để đọc.';
     }
     try {
-      return _cryptoService.decryptMessage(
-        encryption: encryption,
-        privateKeyJson: privateKeyJson,
-        isMine: isMine,
+      return await Isolate.run(
+        () => E2eeCryptoService().decryptMessage(
+          encryption: encryption,
+          privateKeyJson: privateKeyJson,
+          isMine: isMine,
+        ),
       );
     } catch (_) {
       return 'Không thể giải mã tin nhắn này.';
     }
+  }
+
+  Future<String?> _getCachedPrivateKeyJson(String userId) async {
+    final cached = _privateKeyCache[userId];
+    if (cached != null && cached.isNotEmpty) {
+      return cached;
+    }
+    final fromStorage = await _repository.readPrivateKeyJson(userId);
+    if (fromStorage != null && fromStorage.isNotEmpty) {
+      _privateKeyCache[userId] = fromStorage;
+    }
+    return fromStorage;
   }
 
   Future<E2eeKeyBundle?> _getPartnerKeysOrNull() async {

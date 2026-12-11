@@ -28,6 +28,7 @@ class LocationSocketDatasource {
       StreamController<LocationSocketEvent>.broadcast();
   io.Socket? _socket;
   bool _ackUpdatesEnabled = true;
+  final Set<Timer> _pendingAckTimers = <Timer>{};
 
   Stream<LocationSocketEvent> get events => _events.stream;
   bool get isConnected => _socket?.connected == true;
@@ -80,7 +81,9 @@ class LocationSocketDatasource {
     }
 
     final completer = Completer<LiveLocation?>();
-    final timeout = Timer(const Duration(seconds: 5), () {
+    late final Timer timeout;
+    timeout = Timer(const Duration(seconds: 5), () {
+      _pendingAckTimers.remove(timeout);
       _ackUpdatesEnabled = false;
       if (!completer.isCompleted) {
         completer.completeError(
@@ -91,6 +94,7 @@ class LocationSocketDatasource {
         );
       }
     });
+    _pendingAckTimers.add(timeout);
 
     socket.emitWithAck(
       'location:update',
@@ -98,6 +102,7 @@ class LocationSocketDatasource {
       ack: (data) {
         if (completer.isCompleted) return;
         timeout.cancel();
+        _pendingAckTimers.remove(timeout);
         final json = _asJson(data);
         if (json['ok'] == false) {
           completer.completeError(
@@ -116,8 +121,15 @@ class LocationSocketDatasource {
   }
 
   void disconnect() {
+    for (final timer in _pendingAckTimers) {
+      timer.cancel();
+    }
+    _pendingAckTimers.clear();
+
     final socket = _socket;
     if (socket == null) return;
+    socket.clearListeners();
+    socket.disconnect();
     socket.dispose();
     _socket = null;
   }

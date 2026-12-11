@@ -3,10 +3,15 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
-import 'package:lovesync_mobile/core/storage/impl/shared_preferences_auth_storage.dart';
+import 'package:lovesync_mobile/core/notifications/background_fcm_handler.dart';
+import 'package:lovesync_mobile/core/notifications/local_notification_service.dart';
+import 'package:lovesync_mobile/core/storage/impl/secure_auth_storage.dart';
+import 'package:lovesync_mobile/core/theme/app_theme.dart';
 import 'package:lovesync_mobile/features/call/data/datasources/call_remote_datasource.dart';
 import 'package:lovesync_mobile/features/call/data/repositories/call_repository_impl.dart';
 import 'package:lovesync_mobile/features/call/domain/usecases/accept_call.dart';
@@ -26,7 +31,9 @@ import 'package:lovesync_mobile/features/location/domain/usecases/post_start_liv
 import 'package:lovesync_mobile/features/location/domain/usecases/post_stop_live_location.dart';
 import 'package:lovesync_mobile/features/location/domain/usecases/put_update_live_location.dart';
 import 'package:lovesync_mobile/features/location/presentation/providers/location_sharing_provider.dart';
+import 'package:lovesync_mobile/fcm_initializer.dart';
 import 'package:lovesync_mobile/providers/auth_provider.dart';
+import 'package:lovesync_mobile/providers/theme_provider.dart';
 import 'app_router.dart';
 import 'firebase_options.dart';
 import 'package:provider/provider.dart';
@@ -34,14 +41,26 @@ import 'package:provider/provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final authProvider = AuthProvider(SharedPreferencesAuthStorage());
+  try {
+    await dotenv.load(fileName: '.env');
+  } catch (error) {
+    debugPrint('Không thể tải file .env, sử dụng cấu hình mặc định: $error');
+  }
+
+  final authStorage = SecureAuthStorage();
+  final authProvider = AuthProvider(authStorage);
   await authProvider.load();
 
+  final themeProvider = ThemeProvider();
+  await themeProvider.load();
+
   try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (error, stackTrace) {
     // Firebase/FCM must not prevent the app from opening after a cold start.
     debugPrint('Không thể khởi tạo Firebase: $error');
@@ -52,9 +71,10 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => authProvider),
+        ChangeNotifierProvider(create: (_) => themeProvider),
         Provider<DioClient>(
           create: (context) => DioClient(
-            SharedPreferencesAuthStorage(),
+            authStorage,
             onUnauthorized: context.read<AuthProvider>().handleUnauthorized,
             onTokenRefreshed: context.read<AuthProvider>().updateTokenPair,
           ),
@@ -111,18 +131,15 @@ void main() async {
     ),
   );
 
-  unawaited(_initializePostAppServices());
+  unawaited(_initializePostAppServices(authProvider));
 }
 
-@pragma('vm:entry-point')
-Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-}
-
-Future<void> _initializePostAppServices() async {
+Future<void> _initializePostAppServices(AuthProvider authProvider) async {
   try {
     await initializeDateFormatting('vi_VN');
+    await LocalNotificationService.initialize();
     await _requestNotificationPermission();
+    await FcmInitializer.init(userId: authProvider.userId);
   } catch (error, stackTrace) {
     debugPrint('Không thể khởi tạo Firebase: $error');
     debugPrintStack(stackTrace: stackTrace);
@@ -130,6 +147,8 @@ Future<void> _initializePostAppServices() async {
 }
 
 Future<void> _requestNotificationPermission() async {
+  if (Firebase.apps.isEmpty) return;
+
   final messaging = FirebaseMessaging.instance;
 
   await messaging.requestPermission(
@@ -146,24 +165,47 @@ Future<void> _requestNotificationPermission() async {
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = AppRouter(context.read<AuthProvider>()).router;
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final authProvider = context.read<AuthProvider>();
+    final themeMode = context.select<ThemeProvider, ThemeMode>(
+      (provider) => provider.themeMode,
+    );
 
     return MaterialApp.router(
-      title: 'Flutter Demo',
+      title: 'LoveSync',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(primarySwatch: Colors.blue),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeMode,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('vi', 'VN'), Locale('en')],
-      routerConfig: AppRouter(authProvider).router,
+      routerConfig: _router,
       builder: (context, child) =>
           CallOverlay(child: child ?? const SizedBox.shrink()),
     );

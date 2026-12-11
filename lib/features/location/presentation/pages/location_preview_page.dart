@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/location/presentation/providers/location_sharing_provider.dart';
 import 'package:lovesync_mobile/features/location/presentation/widgets/location_map.dart';
 import 'package:provider/provider.dart';
@@ -78,15 +79,41 @@ class _LocationPreviewPageState extends State<LocationPreviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final position = _position;
 
     return Scaffold(
+      backgroundColor: colors.background,
       appBar: AppBar(
-        title: const Text('Gửi vị trí hiện tại'),
-        backgroundColor: Colors.white,
+        centerTitle: true,
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.of(context).pop(),
+          icon: Icon(Icons.arrow_back_rounded, color: colors.ink),
+        ),
+        title: Text(
+          'Gửi vị trí hiện tại',
+          style: textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            color: colors.ink,
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: colors.border),
+        ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: CircularProgressIndicator(
+                strokeWidth: 2.4,
+                color: colors.primaryRose,
+              ),
+            )
           : position == null
           ? _LocationError(
               message: _error ?? 'Không thể xác định vị trí.',
@@ -105,59 +132,142 @@ class _LocationPreviewPageState extends State<LocationPreviewPage> {
                       LocationMapMarker(
                         latitude: position.latitude,
                         longitude: position.longitude,
-                        color: const Color(0xFFA03B56),
+                        color: colors.primaryRose,
                         icon: Icons.my_location_rounded,
                       ),
                     ],
                   ),
                 ),
-                SafeArea(
-                  top: false,
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-                    color: Colors.white,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Vị trí của bạn',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Độ chính xác khoảng '
-                          '${position.accuracy.round()} m · Đây là vị trí cố định',
-                          style: const TextStyle(color: Color(0xFF70757A)),
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 50,
-                          child: FilledButton.icon(
-                            onPressed: _isSending ? null : _sendLocation,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFFA03B56),
+                Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    border: Border(top: BorderSide(color: colors.border)),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(24),
+                    ),
+                    boxShadow: isDark
+                        ? const []
+                        : [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 18,
+                              offset: const Offset(0, -4),
                             ),
-                            icon: _isSending
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
+                          ],
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: colors.primaryRoseSoft,
+                                  borderRadius: BorderRadius.circular(13),
+                                ),
+                                child: Icon(
+                                  Icons.location_on_rounded,
+                                  color: colors.primaryRose,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Vị trí của bạn',
+                                      style: textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: colors.ink,
+                                      ),
                                     ),
-                                  )
-                                : const Icon(Icons.send_rounded),
-                            label: Text(
-                              _isSending ? 'Đang gửi...' : 'Gửi vị trí này',
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Chính xác ~${position.accuracy.round()} m · Vị trí cố định',
+                                      style: textTheme.bodySmall?.copyWith(
+                                        color: colors.inkMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: _isSending ? null : colors.loveGradient,
+                              color: _isSending ? colors.surfaceWarm : null,
+                              borderRadius: BorderRadius.circular(999),
+                              boxShadow: isDark || _isSending
+                                  ? const []
+                                  : [
+                                      BoxShadow(
+                                        color: colors.primaryRose.withValues(
+                                          alpha: 0.28,
+                                        ),
+                                        blurRadius: 16,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(999),
+                                onTap: _isSending ? null : _sendLocation,
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  height: 52,
+                                  child: Center(
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (_isSending)
+                                          const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        else
+                                          const Icon(
+                                            Icons.send_rounded,
+                                            color: Colors.white,
+                                            size: 19,
+                                          ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          _isSending
+                                              ? 'Đang gửi...'
+                                              : 'Gửi vị trí này',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -180,24 +290,71 @@ class _LocationError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.location_off_outlined,
-              size: 56,
-              color: Color(0xFFA03B56),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: colors.primaryRoseSoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.location_off_rounded,
+                size: 34,
+                color: colors.primaryRose,
+              ),
             ),
             const SizedBox(height: 16),
-            Text(message, textAlign: TextAlign.center),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.ink,
+                height: 1.45,
+              ),
+            ),
             const SizedBox(height: 20),
-            FilledButton(onPressed: onRetry, child: const Text('Thử lại')),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: colors.loveGradient,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: onRetry,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    child: Text(
+                      'Thử lại',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
             TextButton(
               onPressed: onOpenSettings,
-              child: const Text('Mở cài đặt vị trí'),
+              child: Text(
+                'Mở cài đặt vị trí',
+                style: TextStyle(
+                  color: colors.primaryRose,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),

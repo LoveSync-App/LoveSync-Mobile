@@ -44,17 +44,24 @@ class AuthRepositoryImpl extends AuthRepository {
   }
 
   @override
+  Future<int> requestRegisterOtp({required String email, String? name}) {
+    return remoteDatasource.requestRegisterOtp(email: email, name: name);
+  }
+
+  @override
   Future<RegisterResponse> register(
     String email,
     String password,
     String passwordConfirm,
-    String name,
-  ) async {
+    String name, {
+    required String otp,
+  }) async {
     final registerResponseModel = await remoteDatasource.register(
       email,
       password,
       passwordConfirm,
       name,
+      otp: otp,
     );
     return RegisterResponse(
       id: registerResponseModel.id,

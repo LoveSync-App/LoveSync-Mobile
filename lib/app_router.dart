@@ -16,6 +16,7 @@ import 'package:lovesync_mobile/features/couple/presentation/pages/couple_confir
 import 'package:lovesync_mobile/features/couple/presentation/pages/couple_days_page.dart';
 import 'package:lovesync_mobile/features/couple/presentation/pages/couple_scan_page.dart';
 import 'package:lovesync_mobile/features/couple/presentation/pages/partner_info_page.dart';
+import 'package:lovesync_mobile/features/discovery/presentation/pages/discovery_tab_page.dart';
 import 'package:lovesync_mobile/features/location/presentation/pages/live_location_page.dart';
 import 'package:lovesync_mobile/features/location/presentation/pages/location_preview_page.dart';
 import 'package:lovesync_mobile/features/location/presentation/pages/location_snapshot_page.dart';
@@ -33,7 +34,7 @@ class AppRouter {
 
   final AuthProvider _authProvider;
 
-  GoRouter get router => GoRouter(
+  late final GoRouter router = GoRouter(
     refreshListenable: _authProvider,
     initialLocation: AppRoutePaths.authLogin,
     routes: [
@@ -182,6 +183,14 @@ class AppRouter {
           ),
         ],
       ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutePaths.discovery,
+            builder: (context, state) => const DiscoveryTabPage(),
+          ),
+        ],
+      ),
     ],
   );
 
@@ -257,12 +266,20 @@ class AppRouter {
     if (extra is! Map<String, dynamic>) {
       return const _MissingRouteExtraPage(message: 'Thiếu dữ liệu ghép đôi');
     }
+    final partnerCode = extra['partnerCode']?.toString() ?? '';
+    final partnerName = extra['partnerName']?.toString() ?? '';
+    final partnerAvatarUrl = extra['partnerAvatarUrl']?.toString() ?? '';
+    final userFullName = extra['userFullName']?.toString() ?? '';
+    final userAvatarUrl = extra['userAvatarUrl']?.toString() ?? '';
+    if (partnerCode.isEmpty || partnerName.isEmpty) {
+      return const _MissingRouteExtraPage(message: 'Thiếu dữ liệu ghép đôi');
+    }
     return PartnerInfoPage(
-      partnerCode: extra['partnerCode'] as String,
-      partnerName: extra['partnerName'] as String,
-      partnerAvatarUrl: extra['partnerAvatarUrl'] as String,
-      userFullName: extra['userFullName'] as String,
-      userAvatarUrl: extra['userAvatarUrl'] as String,
+      partnerCode: partnerCode,
+      partnerName: partnerName,
+      partnerAvatarUrl: partnerAvatarUrl,
+      userFullName: userFullName,
+      userAvatarUrl: userAvatarUrl,
     );
   }
 
@@ -301,7 +318,7 @@ class AppRouter {
 
     if (isDetailRoute && routeExtra?.event == null) {
       return const _MissingRouteExtraPage(
-        message: 'Thiáº¿u dá»¯ liá»‡u lá»‹ch',
+        message: 'Thiếu dữ liệu lịch',
       );
     }
 

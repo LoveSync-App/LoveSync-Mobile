@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lovesync_mobile/app_routes.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:lovesync_mobile/features/couple/data/datasources/couple_remote_datasource.dart';
 import 'package:lovesync_mobile/features/couple/data/repositories/couple_repository_impl.dart';
 import 'package:lovesync_mobile/features/couple/domain/usecases/get_partner_by_code.dart';
@@ -25,7 +27,6 @@ class _CoupleCodePageState extends State<CoupleCodePage> {
   late final GetMyCoupleCode _getMyCoupleCode;
   late final GetPartnerByCode _getPartnerByCode;
   late final GetUserInfo _getUserInfo;
-  late final CoupleRemoteDatasource _coupleRemoteDatasource;
   late final ScrollController _scrollController;
   final TextEditingController _manualCodeController = TextEditingController();
   final GlobalKey _shareButtonKey = GlobalKey();
@@ -36,7 +37,6 @@ class _CoupleCodePageState extends State<CoupleCodePage> {
     _scrollController = ScrollController();
     final dio = context.read<DioClient>().dio;
     final coupleRepository = CoupleRepositoryImpl(CoupleRemoteDatasource(dio));
-    _coupleRemoteDatasource = CoupleRemoteDatasource(dio);
     _getMyCoupleCode = GetMyCoupleCode(coupleRepository);
     _getPartnerByCode = GetPartnerByCode(coupleRepository);
     _getUserInfo = GetUserInfo(UserRepositoryImpl(UserRemoteDatasource(dio)));
@@ -151,35 +151,133 @@ class _CoupleCodePageState extends State<CoupleCodePage> {
 
   Future<void> _showManualCodeDialog() async {
     _manualCodeController.clear();
-    final partnerCode = await showDialog<String>(
+    final partnerCode = await showModalBottomSheet<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Nhập mã ghép đôi'),
-        content: TextField(
-          controller: _manualCodeController,
-          autofocus: true,
-          textCapitalization: TextCapitalization.none,
-          decoration: const InputDecoration(
-            hintText: 'Nhập mã của người ấy',
-            border: OutlineInputBorder(),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final colors = sheetContext.loveColors;
+        final textTheme = Theme.of(sheetContext).textTheme;
+        return Container(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border(top: BorderSide(color: colors.border)),
           ),
-          onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Hủy'),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            MediaQuery.of(sheetContext).viewInsets.bottom + 24,
           ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(_manualCodeController.text),
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFA03B56),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Center(
+                  child: Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: colors.primaryRoseSoft,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      Icons.link_rounded,
+                      color: colors.primaryRose,
+                      size: 26,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Nhập mã ghép đôi',
+                  textAlign: TextAlign.center,
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Dán hoặc nhập mã mời từ người ấy để kết nối',
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: _manualCodeController,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.none,
+                  textInputAction: TextInputAction.done,
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Nhập mã của người ấy',
+                    prefixIcon: const Icon(Icons.key_rounded),
+                    suffixIcon: TextButton(
+                      onPressed: () async {
+                        final data = await Clipboard.getData(
+                          Clipboard.kTextPlain,
+                        );
+                        final pasted = data?.text?.trim();
+                        if (pasted != null && pasted.isNotEmpty) {
+                          _manualCodeController.text = pasted;
+                          _manualCodeController.selection =
+                              TextSelection.fromPosition(
+                                TextPosition(offset: pasted.length),
+                              );
+                        }
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.primaryRoseDeep,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      child: const Text(
+                        'Dán',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                  onSubmitted: (value) =>
+                      Navigator.of(sheetContext).pop(value),
+                ),
+                const SizedBox(height: 18),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: colors.loveGradient,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(
+                      sheetContext,
+                    ).pop(_manualCodeController.text),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                    ),
+                    child: const Text('Tiếp tục'),
+                  ),
+                ),
+              ],
             ),
-            child: const Text('Tiếp tục'),
           ),
-        ],
-      ),
+        );
+      },
     );
 
     final code = partnerCode?.trim();
@@ -220,6 +318,9 @@ class _CoupleCodePageState extends State<CoupleCodePage> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.loveColors;
+    final textTheme = Theme.of(context).textTheme;
+
     return RefreshIndicator(
       onRefresh: fetchCoupleCode,
       child: SingleChildScrollView(
@@ -227,171 +328,134 @@ class _CoupleCodePageState extends State<CoupleCodePage> {
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
-        child: Container(
-          decoration: const BoxDecoration(
-            border: Border(
-              top: BorderSide(
-                color: Color.fromARGB(255, 245, 237, 237),
-                width: 1,
-              ),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Bắt đầu hành trình cùng nhau',
+              textAlign: TextAlign.center,
+              style: textTheme.headlineMedium,
             ),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 35, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Text(
-                "Bắt Đầu Hành Trình",
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontWeight: FontWeight.bold,
-                  fontSize: 24,
-                  color: Color(0xFF1A1C1D),
+            const SizedBox(height: 8),
+            Text(
+              'Đưa mã QR này cho người ấy quét hoặc quét mã của họ để mở không gian riêng của hai bạn.',
+              textAlign: TextAlign.center,
+              style: textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 24),
+            if (isLoading && code.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: colors.border),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                "Đưa mã này cho người ấy quét hoặc quét mã của họ để bắt đầu hành trình cùng nhau",
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-              if (isLoading && code.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: CircularProgressIndicator(),
-                )
-              else
-                Container(
-                  width: 300,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    borderRadius: const BorderRadius.all(Radius.circular(12)),
-                    color: Colors.white,
-                    border: Border.all(
-                      color: const Color.fromARGB(255, 245, 125, 215),
-                      width: 1,
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          CircleAvatar(
-                            radius: 20,
-                            backgroundColor: const Color(0xFFE0E0E0),
-                            backgroundImage: NetworkImage(
-                              "https://th.bing.com/th/id/OIP.r4A3RhH0Zz0ZKKiBcn4TsAHaHS?o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3",
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                "MÃ CỦA BẠN",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFFA03B56),
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                code,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1A1C1D),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
                       ),
-                      const SizedBox(height: 16),
-                      QrImageView(
+                      decoration: BoxDecoration(
+                        color: colors.primaryRoseSoft,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'MÃ GHÉP ĐÔI CỦA BẠN',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colors.primaryRoseDeep,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SelectableText(
+                      code,
+                      style: textTheme.headlineMedium?.copyWith(
+                        letterSpacing: 2.0,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: colors.border),
+                      ),
+                      child: QrImageView(
                         data: code,
                         size: 200,
-                      ),
-                      const SizedBox(height: 16),
-                      const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.lock_clock,
-                            size: 20,
-                            color: Color(0xFF1A1C1D),
-                          ),
-                          SizedBox(width: 8),
-                          Text("Mã an toàn & Riêng tư"),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 32),
-              ElevatedButton(
-                onPressed: () {
-                  _onClickScan(context);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFA03B56),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 40,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-                child: const Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Text(
-                      "Quét mã",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        eyeStyle: QrEyeStyle(
+                          eyeShape: QrEyeShape.circle,
+                          color: colors.primaryRoseDeep,
+                        ),
+                        dataModuleStyle: const QrDataModuleStyle(
+                          dataModuleShape: QrDataModuleShape.circle,
+                          color: Color(0xFF1E161A),
+                        ),
                       ),
                     ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Icon(
-                        Icons.qr_code_scanner,
-                        size: 20,
-                        color: Color(0xFFA03B56),
-                      ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.verified_user_outlined,
+                          size: 18,
+                          color: colors.successSage,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Kết nối riêng tư & mã hóa đầu cuối',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.inkMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: _showManualCodeDialog,
-                icon: const Icon(Icons.keyboard_outlined),
-                label: const Text('Không quét được? Nhập mã ghép đôi'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFA03B56),
-                  side: const BorderSide(color: Color(0xFFA03B56)),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
-                  ),
-                ),
+            const SizedBox(height: 24),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: colors.loveGradient,
+                borderRadius: BorderRadius.circular(999),
               ),
-              const SizedBox(height: 16),
-              TextButton.icon(
-                key: _shareButtonKey,
-                onPressed: _shareMyCode,
-                icon: const Icon(Icons.share, size: 20),
-                label: const Text('Chia sẻ mã của tôi'),
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFFA03B56),
+              child: FilledButton.icon(
+                onPressed: () => _onClickScan(context),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
                 ),
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                label: const Text('Quét mã của người ấy'),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _showManualCodeDialog,
+              icon: const Icon(Icons.keyboard_outlined),
+              label: const Text('Nhập mã ghép đôi thủ công'),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              key: _shareButtonKey,
+              onPressed: _shareMyCode,
+              icon: const Icon(Icons.share_outlined, size: 18),
+              label: const Text('Chia sẻ mã của tôi'),
+            ),
+          ],
         ),
       ),
     );

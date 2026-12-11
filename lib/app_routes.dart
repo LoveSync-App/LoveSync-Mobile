@@ -22,6 +22,7 @@ class AppRoutePaths {
   static const calendarEventCreate = '/calendar/events/new';
   static const calendarEventDetail = '/calendar/events/:eventId';
   static const profile = '/profile';
+  static const discovery = '/discovery';
 
   static const chat = '/chat';
   static const chatVideoViewer = '/chat/video-viewer';
