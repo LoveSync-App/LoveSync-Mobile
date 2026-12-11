@@ -21,9 +21,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Flutter (stable)
+      - name: Setup Flutter (3.38.3)
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.38.3'
           channel: 'stable'
           cache: true
 
@@ -60,9 +61,10 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      - name: Setup Flutter (stable)
+      - name: Setup Flutter (3.38.3)
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.38.3'
           channel: 'stable'
           cache: true
 
