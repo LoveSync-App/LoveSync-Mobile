@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import 'package:lovesync_mobile/app_routes.dart';
 import 'package:lovesync_mobile/core/constants/api_constants.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
 import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
+import 'package:lovesync_mobile/fcm_initializer.dart';
 import 'package:lovesync_mobile/features/discovery/data/datasources/discovery_remote_datasource.dart';
 import 'package:lovesync_mobile/features/discovery/domain/entities/discovery_models.dart';
 import 'package:lovesync_mobile/providers/auth_provider.dart';
@@ -43,6 +46,7 @@ class _MatchChatPageState extends State<MatchChatPage> {
   final _imagePicker = ImagePicker();
 
   io.Socket? _socket;
+  StreamSubscription<void>? _fcmSubscription;
   bool _isLoading = true;
   bool _isSending = false;
   bool _isUploadingImage = false;
@@ -59,6 +63,11 @@ class _MatchChatPageState extends State<MatchChatPage> {
     _icebreakers = widget.initialIcebreakers;
     _loadMessages();
     _connectSocket();
+    _fcmSubscription = FcmInitializer.onNotification.listen((_) {
+      if (mounted) {
+        _loadMessages();
+      }
+    });
   }
 
   Future<void> _loadMessages() async {
@@ -89,11 +98,18 @@ class _MatchChatPageState extends State<MatchChatPage> {
       io.OptionBuilder()
           .setTransports(['websocket'])
           .setAuth({'token': token})
-          .enableAutoConnect()
+          .setQuery({'token': token})
+          .setExtraHeaders({'Authorization': 'Bearer $token'})
+          .disableAutoConnect()
+          .enableForceNew()
           .build(),
     );
 
     socket.onConnect((_) {
+      socket.emit('match:join', {'matchId': widget.matchId});
+    });
+
+    socket.on('discovery:ready', (_) {
       socket.emit('match:join', {'matchId': widget.matchId});
     });
 
@@ -135,6 +151,7 @@ class _MatchChatPageState extends State<MatchChatPage> {
       _handleUpgradedToCouple();
     });
 
+    socket.connect();
     _socket = socket;
   }
 
@@ -155,6 +172,7 @@ class _MatchChatPageState extends State<MatchChatPage> {
 
   @override
   void dispose() {
+    _fcmSubscription?.cancel();
     _socket?.emit('match:leave', {'matchId': widget.matchId});
     _socket?.dispose();
     _textController.dispose();
@@ -464,7 +482,7 @@ class _MatchChatPageState extends State<MatchChatPage> {
                     ? _buildIcebreakerEmptyState(colors, textTheme)
                     : ListView.builder(
                         controller: _scrollController,
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        padding: const EdgeInsets.fromLTRB(16, 26, 16, 16),
                         itemCount: _messages.length,
                         itemBuilder: (_, idx) =>
                             _buildMessageBubble(_messages[idx], colors, textTheme),
