@@ -8,6 +8,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lovesync_mobile/core/network/dio_client.dart';
+import 'package:lovesync_mobile/core/notifications/background_fcm_handler.dart';
+import 'package:lovesync_mobile/core/notifications/local_notification_service.dart';
 import 'package:lovesync_mobile/core/storage/impl/secure_auth_storage.dart';
 import 'package:lovesync_mobile/core/theme/app_theme.dart';
 import 'package:lovesync_mobile/features/call/data/datasources/call_remote_datasource.dart';
@@ -53,10 +55,12 @@ void main() async {
   await themeProvider.load();
 
   try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (error, stackTrace) {
     // Firebase/FCM must not prevent the app from opening after a cold start.
     debugPrint('Không thể khởi tạo Firebase: $error');
@@ -130,14 +134,10 @@ void main() async {
   unawaited(_initializePostAppServices(authProvider));
 }
 
-@pragma('vm:entry-point')
-Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-}
-
 Future<void> _initializePostAppServices(AuthProvider authProvider) async {
   try {
     await initializeDateFormatting('vi_VN');
+    await LocalNotificationService.initialize();
     await _requestNotificationPermission();
     await FcmInitializer.init(userId: authProvider.userId);
   } catch (error, stackTrace) {
