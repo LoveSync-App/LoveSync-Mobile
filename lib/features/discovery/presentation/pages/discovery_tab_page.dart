@@ -67,7 +67,7 @@ class _DiscoveryTabPageState extends State<DiscoveryTabPage> {
   }
 
   Future<void> _openOnboarding({DiscoveryProfile? existing}) async {
-    final updated = await Navigator.of(context).push<bool>(
+    final updated = await Navigator.of(context, rootNavigator: true).push<bool>(
       MaterialPageRoute(
         builder: (_) => DiscoveryOnboardingPage(existingProfile: existing),
       ),
@@ -138,7 +138,7 @@ class _DiscoveryTabPageState extends State<DiscoveryTabPage> {
           ),
         );
         if (openChat == true && mounted) {
-          await Navigator.of(context).push(
+          await Navigator.of(context, rootNavigator: true).push(
             MaterialPageRoute(
               builder: (_) => MatchChatPage(
                 matchId: match.id,
@@ -295,7 +295,7 @@ class _DiscoveryTabPageState extends State<DiscoveryTabPage> {
           tooltip: 'Hợp gu & Chat',
           colors: colors,
           onTap: () {
-            Navigator.of(context).push(
+            Navigator.of(context, rootNavigator: true).push(
               MaterialPageRoute(
                 builder: (_) => DiscoveryMatchesPage(
                   myAvatar: _myProfile?.avatar ?? '',

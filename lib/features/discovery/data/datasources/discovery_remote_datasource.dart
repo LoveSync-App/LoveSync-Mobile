@@ -63,7 +63,11 @@ class DiscoveryRemoteDatasource {
       payload['longitude'] = longitude;
     }
 
-    final response = await _dio.put('/discovery/profile', data: payload);
+    final response = await _dio.put(
+      '/discovery/profile',
+      data: payload,
+      options: Options(receiveTimeout: const Duration(seconds: 30)),
+    );
     final data = Map<String, dynamic>.from(response.data['data'] as Map);
     return DiscoveryProfile.fromJson(
       Map<String, dynamic>.from(data['profile'] as Map),
@@ -110,6 +114,7 @@ class DiscoveryRemoteDatasource {
     final response = await _dio.get(
       '/discovery/feed',
       queryParameters: {'limit': limit},
+      options: Options(receiveTimeout: const Duration(seconds: 30)),
     );
     final list = (response.data['data'] as List?) ?? const [];
     return list
@@ -125,6 +130,7 @@ class DiscoveryRemoteDatasource {
     final response = await _dio.post(
       '/discovery/swipes',
       data: {'targetUserId': targetUserId, 'action': action},
+      options: Options(receiveTimeout: const Duration(seconds: 30)),
     );
     final data = Map<String, dynamic>.from(response.data['data'] as Map);
     return SwipeResult.fromJson(data);
