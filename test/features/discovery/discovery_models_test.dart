@@ -52,5 +52,34 @@ void main() {
       expect(res.match?.id, 'm1');
       expect(res.match?.aiIcebreakers.length, 2);
     });
+
+    test('MatchMessagesResponse and CoupleRequestResult parse Sprint 6 payloads', () {
+      final msgsRes = MatchMessagesResponse.fromJson({
+        'matchId': 'm1',
+        'status': 'ACTIVE',
+        'coupleRequestBy': 'u123',
+        'aiIcebreakers': ['Chào bạn!', 'Đi cà phê nhé?'],
+        'messages': [
+          {
+            'id': 'msg1',
+            'matchId': 'm1',
+            'senderId': 'u123',
+            'type': 'TEXT',
+            'content': 'Xin chào!',
+            'createdAt': '2026-12-11T05:00:00.000Z',
+          },
+        ],
+      });
+      final upgradeRes = CoupleRequestResult.fromJson({
+        'upgraded': true,
+        'coupleId': 'c999',
+      });
+
+      expect(msgsRes.coupleRequestBy, 'u123');
+      expect(msgsRes.messages.length, 1);
+      expect(msgsRes.messages.first.content, 'Xin chào!');
+      expect(upgradeRes.upgraded, isTrue);
+      expect(upgradeRes.coupleId, 'c999');
+    });
   });
 }

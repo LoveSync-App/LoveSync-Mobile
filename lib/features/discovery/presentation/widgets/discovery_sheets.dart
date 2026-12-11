@@ -688,20 +688,36 @@ class MatchCelebrationDialog extends StatelessWidget {
                   gradient: colors.loveGradient,
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: ElevatedButton(
+                child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.transparent,
                     shadowColor: Colors.transparent,
                     shape: const StadiumBorder(),
                   ),
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text(
-                    'Tiếp tục khám phá',
+                  onPressed: () => Navigator.of(context).pop(true),
+                  icon: const Icon(
+                    Icons.chat_bubble_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
+                  label: const Text(
+                    'Nhắn tin ngay',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(
+                'Tiếp tục khám phá',
+                style: TextStyle(
+                  color: colors.inkMuted,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
