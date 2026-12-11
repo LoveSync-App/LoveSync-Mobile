@@ -104,7 +104,7 @@ class _DiscoveryMatchesPageState extends State<DiscoveryMatchesPage> {
     required int compatibilityScore,
     required List<String> icebreakers,
   }) async {
-    await Navigator.of(context).push(
+    await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (_) => MatchChatPage(
           matchId: matchId,
