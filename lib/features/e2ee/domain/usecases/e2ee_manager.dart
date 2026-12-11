@@ -19,6 +19,15 @@ class E2eeManager {
 
   E2eeKeyBundle? _partnerKeyCache;
   final Map<String, String> _privateKeyCache = {};
+  Future<PreGeneratedRsaKeyPair>? _preGeneratedKeyPairFuture;
+
+  /// Starts RSA-2048 keypair generation silently in a background isolate while
+  /// the user is typing their 6-digit recovery code so final submission feels instant.
+  void preGenerateKeyPair() {
+    _preGeneratedKeyPairFuture ??= Isolate.run(
+      () => E2eeCryptoService().generateRawRsaKeyPair(),
+    );
+  }
 
   void clearCachedKeys([String? userId]) {
     if (userId != null) {
@@ -44,11 +53,25 @@ class E2eeManager {
     required String userId,
     required String recoveryCode,
   }) async {
-    final generated = await Isolate.run(
-      () => E2eeCryptoService().generateAndProtectKeys(
-        recoveryCode: recoveryCode,
-      ),
-    );
+    final pendingPair = _preGeneratedKeyPairFuture;
+    _preGeneratedKeyPairFuture = null;
+
+    final GeneratedE2eeKeys generated;
+    if (pendingPair != null) {
+      final rawPair = await pendingPair;
+      generated = await Isolate.run(
+        () => E2eeCryptoService().protectPreGeneratedKeys(
+          keyPair: rawPair,
+          recoveryCode: recoveryCode,
+        ),
+      );
+    } else {
+      generated = await Isolate.run(
+        () => E2eeCryptoService().generateAndProtectKeys(
+          recoveryCode: recoveryCode,
+        ),
+      );
+    }
     final serverBundle = await _repository.setupKeys(
       publicKey: generated.publicKey,
       encryptedPrivateKey: generated.encryptedPrivateKey,

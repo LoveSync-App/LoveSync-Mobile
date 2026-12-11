@@ -33,14 +33,15 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
   late final UpdateCoupleStartDate _updateCoupleStartDate;
 
   bool isLoading = true;
+  bool _hasCoupleData = false;
   double progress = 0.0;
   int days = 0;
   DateTime? startDate;
   bool isSavingStartDate = false;
-  String userName = "Minh Quân";
-  String userAvatar = "https://i.pravatar.cc/150?img=3";
-  String partnerName = "";
-  String partnerAvatar = "https://i.pravatar.cc/150?img=3";
+  String userName = '';
+  String userAvatar = '';
+  String partnerName = '';
+  String partnerAvatar = '';
 
   Future<void> _fetchCouple({bool showLoading = true}) async {
     try {
@@ -55,6 +56,7 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
       if (!mounted) return;
 
       setState(() {
+        _hasCoupleData = true;
         userName = couple.userName;
         userAvatar = couple.userAvatar;
         partnerName = couple.partnerName;
@@ -65,6 +67,7 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
     } on DioException catch (e) {
       if (!mounted) return;
       if (e.response?.statusCode == 404) {
+        setState(() => _hasCoupleData = false);
         context.go(AppRoutePaths.coupleCode);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -337,8 +340,25 @@ class _CoupleDaysPageState extends State<CoupleDaysPage>
     final textTheme = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    if (isLoading) {
-      return const Center(child: CircularProgressIndicator());
+    if (isLoading || !_hasCoupleData) {
+      return Center(
+        child: isLoading
+            ? CircularProgressIndicator(color: colors.primaryRose)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Không thể tải thông tin cặp đôi',
+                    style: textTheme.bodyMedium?.copyWith(color: colors.inkMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: _fetchCouple,
+                    child: const Text('Thử lại'),
+                  ),
+                ],
+              ),
+      );
     }
 
     final yearIndex = (days ~/ 365) + 1;

@@ -184,15 +184,22 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<bool> _ensureE2eeReady(LoginResponse response) async {
     if (response.e2eeSetupRequired) {
+      _e2eeManager.preGenerateKeyPair();
       final code = await showE2eeRecoveryCodeSheet(
         context: context,
         mode: E2eeRecoveryCodeMode.create,
       );
-      if (code == null) return false;
+      if (code == null || !mounted) return false;
       try {
-        await _e2eeManager.setupNewKeys(
-          userId: response.id,
-          recoveryCode: code,
+        await runWithE2eeProgressDialog<void>(
+          context: context,
+          title: 'Đang thiết lập mã hóa đầu cuối',
+          subtitle:
+              'Đang tạo cặp khóa bảo mật RSA-2048 riêng tư và sao lưu an toàn. Vui lòng đợi giây lát...',
+          task: () => _e2eeManager.setupNewKeys(
+            userId: response.id,
+            recoveryCode: code,
+          ),
         );
         return true;
       } catch (error) {
@@ -212,9 +219,15 @@ class _LoginPageState extends State<LoginPage> {
       context: context,
       mode: E2eeRecoveryCodeMode.recover,
     );
-    if (code == null) return false;
+    if (code == null || !mounted) return false;
     try {
-      await _e2eeManager.recoverKeys(userId: response.id, recoveryCode: code);
+      await runWithE2eeProgressDialog<void>(
+        context: context,
+        title: 'Đang mở khóa mã hóa',
+        subtitle: 'Đang giải mã khóa riêng tư từ bản sao lưu an toàn...',
+        task: () =>
+            _e2eeManager.recoverKeys(userId: response.id, recoveryCode: code),
+      );
       return true;
     } catch (_) {
       if (mounted) {
