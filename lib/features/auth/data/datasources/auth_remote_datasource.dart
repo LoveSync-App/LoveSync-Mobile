@@ -129,12 +129,37 @@ class AuthRemoteDatasource {
     }
   }
 
+  Future<int> requestRegisterOtp({required String email, String? name}) async {
+    try {
+      final response = await dio.post(
+        '/auth/register/otp',
+        data: {
+          'email': email,
+          if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+        },
+      );
+      final data = response.data['data'];
+      if (data is Map) {
+        return int.tryParse(data['expiresInSeconds']?.toString() ?? '') ?? 300;
+      }
+      return 300;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 409) {
+        throw Exception('Email đã tồn tại');
+      }
+      throw Exception(
+        _readErrorMessage(error, 'Không thể gửi mã OTP xác nhận.'),
+      );
+    }
+  }
+
   Future<RegisterResponseModel> register(
     String email,
     String password,
     String passwordConfirm,
-    String name,
-  ) async {
+    String name, {
+    required String otp,
+  }) async {
     final response = await dio.post(
       '/auth/register',
       data: {
@@ -142,6 +167,7 @@ class AuthRemoteDatasource {
         'password': password,
         'passwordConfirm': passwordConfirm,
         'name': name,
+        'otp': otp,
       },
     );
     return RegisterResponseModel.fromJson(response.data['data']);

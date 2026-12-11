@@ -10,13 +10,15 @@ class PostRegister {
     String email,
     String password,
     String passwordConfirm,
-    String name,
-  ) async {
+    String name, {
+    required String otp,
+  }) async {
     return await authRepository.register(
       email,
       password,
       passwordConfirm,
       name,
+      otp: otp,
     );
   }
 }
