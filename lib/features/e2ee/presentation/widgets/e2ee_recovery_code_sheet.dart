@@ -1,7 +1,94 @@
 import 'package:flutter/material.dart';
+import 'package:lovesync_mobile/core/theme/lovesync_colors.dart';
 import 'package:pinput/pinput.dart';
 
 enum E2eeRecoveryCodeMode { create, recover }
+
+/// Displays a clear, non-dismissible progress modal while E2EE RSA/PBKDF2
+/// cryptography runs in a background isolate so users never think the app froze.
+Future<T> runWithE2eeProgressDialog<T>({
+  required BuildContext context,
+  required String title,
+  required String subtitle,
+  required Future<T> Function() task,
+}) async {
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) {
+      final colors = ctx.loveColors;
+      final textTheme = Theme.of(ctx).textTheme;
+      return PopScope(
+        canPop: false,
+        child: Dialog(
+          backgroundColor: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(color: colors.border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: colors.primaryRoseSoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.enhanced_encryption_rounded,
+                    color: colors.primaryRoseDeep,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: textTheme.titleMedium?.copyWith(
+                    color: colors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.inkMuted,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    minHeight: 5,
+                    backgroundColor: colors.primaryRoseSoft,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      colors.primaryRose,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  try {
+    return await task();
+  } finally {
+    if (context.mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+  }
+}
 
 Future<String?> showE2eeRecoveryCodeSheet({
   required BuildContext context,

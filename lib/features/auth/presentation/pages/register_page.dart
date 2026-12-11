@@ -229,6 +229,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Future<bool> _setupE2eeForNewAccount(LoginResponse response) async {
+    _e2eeManager.preGenerateKeyPair();
     final code = await showE2eeRecoveryCodeSheet(
       context: context,
       mode: E2eeRecoveryCodeMode.create,
@@ -238,8 +239,16 @@ class _RegisterPageState extends State<RegisterPage> {
       _showSnack('Bạn cần tạo mã khôi phục để tiếp tục.');
       return false;
     }
+    if (!mounted) return false;
     try {
-      await _e2eeManager.setupNewKeys(userId: response.id, recoveryCode: code);
+      await runWithE2eeProgressDialog<void>(
+        context: context,
+        title: 'Đang thiết lập mã hóa đầu cuối',
+        subtitle:
+            'Đang tạo cặp khóa bảo mật RSA-2048 riêng tư và sao lưu an toàn. Vui lòng đợi giây lát...',
+        task: () =>
+            _e2eeManager.setupNewKeys(userId: response.id, recoveryCode: code),
+      );
       return true;
     } catch (error) {
       _showSnack(error.toString().replaceFirst('Exception: ', ''));

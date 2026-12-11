@@ -47,8 +47,8 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
   late final GetMyCouple _getMyCouple;
   late final GetInvitationPending _getInvitationPending;
   late final StreamSubscription<void> _notificationSubscription;
-  bool isLoading = false;
-  bool isCouple = true;
+  bool isLoading = true;
+  bool isCouple = false;
   int pendingInvitationCount = 0;
   bool hasPendingNotification = false;
 
@@ -97,6 +97,10 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
       if (!mounted) return;
       if (e.response?.statusCode == 404) {
         setState(() => isCouple = false);
+        final currentPath = GoRouterState.of(context).uri.path;
+        if (currentPath == AppRoutePaths.coupleHome) {
+          context.go(AppRoutePaths.coupleCode);
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -438,7 +442,10 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
   void _onDestinationSelected(int uiIndex) {
     int routerIndex = uiIndex;
     if (!isCouple) {
-      if (uiIndex == 1) {
+      if (uiIndex == 0) {
+        context.go(AppRoutePaths.coupleCode);
+        return;
+      } else if (uiIndex == 1) {
         routerIndex = RouterIndex.discovery;
       } else if (uiIndex == 2) {
         routerIndex = RouterIndex.profile;
