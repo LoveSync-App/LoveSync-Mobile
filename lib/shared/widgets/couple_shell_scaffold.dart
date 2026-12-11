@@ -167,6 +167,12 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
           activeIcon: Icons.calendar_month_rounded,
           label: 'Lịch',
         ),
+      ] else ...const [
+        _ShellNavItem(
+          icon: Icons.explore_outlined,
+          activeIcon: Icons.explore_rounded,
+          label: 'Tìm Bạn',
+        ),
       ],
       const _ShellNavItem(
         icon: Icons.person_outline_rounded,
@@ -433,7 +439,11 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
     int routerIndex = uiIndex;
     if (!isCouple) {
       if (uiIndex == 1) {
+        routerIndex = RouterIndex.discovery;
+      } else if (uiIndex == 2) {
         routerIndex = RouterIndex.profile;
+      } else {
+        routerIndex = RouterIndex.home;
       }
     } else {
       routerIndex = uiIndex;
@@ -449,8 +459,11 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
     final int currentRouterIndex = widget.navigationShell.currentIndex;
 
     if (!isCouple) {
-      if (currentRouterIndex == RouterIndex.profile) {
+      if (currentRouterIndex == RouterIndex.discovery) {
         return 1;
+      }
+      if (currentRouterIndex == RouterIndex.profile) {
+        return 2;
       }
       if (currentRouterIndex != RouterIndex.home) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -459,6 +472,15 @@ class _CoupleShellScaffoldState extends State<CoupleShellScaffold>
           }
         });
       }
+      return 0;
+    }
+
+    if (currentRouterIndex == RouterIndex.discovery) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && isCouple) {
+          widget.navigationShell.goBranch(RouterIndex.home);
+        }
+      });
       return 0;
     }
 
@@ -471,6 +493,7 @@ class RouterIndex {
   static const int memories = 1;
   static const int calendar = 2;
   static const int profile = 3;
+  static const int discovery = 4;
 }
 
 class _ShellNavItem {

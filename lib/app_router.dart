@@ -16,6 +16,7 @@ import 'package:lovesync_mobile/features/couple/presentation/pages/couple_confir
 import 'package:lovesync_mobile/features/couple/presentation/pages/couple_days_page.dart';
 import 'package:lovesync_mobile/features/couple/presentation/pages/couple_scan_page.dart';
 import 'package:lovesync_mobile/features/couple/presentation/pages/partner_info_page.dart';
+import 'package:lovesync_mobile/features/discovery/presentation/pages/discovery_tab_page.dart';
 import 'package:lovesync_mobile/features/location/presentation/pages/live_location_page.dart';
 import 'package:lovesync_mobile/features/location/presentation/pages/location_preview_page.dart';
 import 'package:lovesync_mobile/features/location/presentation/pages/location_snapshot_page.dart';
@@ -179,6 +180,14 @@ class AppRouter {
           GoRoute(
             path: AppRoutePaths.profile,
             builder: (context, state) => const ProfilePage(),
+          ),
+        ],
+      ),
+      StatefulShellBranch(
+        routes: [
+          GoRoute(
+            path: AppRoutePaths.discovery,
+            builder: (context, state) => const DiscoveryTabPage(),
           ),
         ],
       ),
