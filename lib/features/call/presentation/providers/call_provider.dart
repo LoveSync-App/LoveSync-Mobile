@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_callkit_incoming/entities/call_event.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:lovesync_mobile/features/call/data/datasources/call_socket_datasource.dart';
 import 'package:lovesync_mobile/features/call/domain/entities/call_session.dart';
 import 'package:lovesync_mobile/features/call/domain/usecases/accept_call.dart';
@@ -35,6 +37,75 @@ class CallProvider extends ChangeNotifier with WidgetsBindingObserver {
        _issueCallToken = issueCallToken {
     WidgetsBinding.instance.addObserver(this);
     _attachFirebaseMessagingListeners();
+    _attachCallKitListener();
+  }
+
+  void _attachCallKitListener() {
+    try {
+      _callKitSubscription = FlutterCallkitIncoming.onEvent.listen((event) {
+        if (event == null || _disposed) return;
+        final body = event.body is Map
+            ? Map<String, dynamic>.from(event.body as Map)
+            : const <String, dynamic>{};
+        final extra = body['extra'] is Map
+            ? Map<String, dynamic>.from(body['extra'] as Map)
+            : const <String, dynamic>{};
+        final callId = (extra['callId'] ?? body['id'])?.toString().trim() ?? '';
+
+        switch (event.event) {
+          case Event.actionCallAccept:
+            if (callId.isNotEmpty) {
+              final callerName =
+                  (extra['callerName'] ?? body['nameCaller'])?.toString() ?? '';
+              final callerAvatar =
+                  (extra['callerAvatar'] ?? body['avatar'])?.toString() ?? '';
+              if (callerName.isNotEmpty) _partnerName = callerName;
+              if (callerAvatar.isNotEmpty) _partnerAvatar = callerAvatar;
+              unawaited(_acceptCallById(callId));
+            }
+            break;
+          case Event.actionCallDecline:
+            if (callId.isNotEmpty) {
+              unawaited(_rejectCallById(callId));
+            }
+            break;
+          case Event.actionCallEnded:
+            if (_phase != CallPhase.idle) {
+              unawaited(hangUp());
+            }
+            break;
+          default:
+            break;
+        }
+      });
+    } catch (error) {
+      debugPrint('Không thể gắn listener CallKit: $error');
+    }
+  }
+
+  Future<void> _acceptCallById(String callId) async {
+    if (_token.isEmpty) return;
+    _errorMessage = null;
+    try {
+      final response = await _acceptCall(callId);
+      _applyConnection(response);
+      _phase = CallPhase.ongoing;
+      notifyListeners();
+    } catch (error) {
+      _errorMessage = _messageFor(error, 'Không thể nhận cuộc gọi.');
+      notifyListeners();
+    }
+  }
+
+  Future<void> _rejectCallById(String callId) async {
+    if (_token.isEmpty) return;
+    try {
+      await _rejectCall(callId);
+    } catch (_) {
+      // Ignore already-ended call errors
+    } finally {
+      _reset();
+    }
   }
 
   void _attachFirebaseMessagingListeners() {
@@ -77,6 +148,7 @@ class CallProvider extends ChangeNotifier with WidgetsBindingObserver {
   StreamSubscription<bool>? _socketConnectionSubscription;
   StreamSubscription<RemoteMessage>? _foregroundMessageSubscription;
   StreamSubscription<RemoteMessage>? _openedMessageSubscription;
+  StreamSubscription<CallEvent?>? _callKitSubscription;
 
   CallPhase get phase => _phase;
   CallSession? get activeCall => _activeCall;
@@ -396,6 +468,11 @@ class CallProvider extends ChangeNotifier with WidgetsBindingObserver {
     _credentials = null;
     _phase = CallPhase.idle;
     _errorMessage = null;
+    try {
+      unawaited(FlutterCallkitIncoming.endAllCalls());
+    } catch (_) {
+      // Safe no-op in unit tests / unsupported platforms
+    }
     if (deferNotify) {
       Future.microtask(() {
         if (!_disposed) {
@@ -414,6 +491,7 @@ class CallProvider extends ChangeNotifier with WidgetsBindingObserver {
     _disconnectSocket();
     unawaited(_foregroundMessageSubscription?.cancel());
     unawaited(_openedMessageSubscription?.cancel());
+    unawaited(_callKitSubscription?.cancel());
     super.dispose();
   }
 }

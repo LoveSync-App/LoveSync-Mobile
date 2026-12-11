@@ -8,12 +8,14 @@ abstract class AuthRepository {
     required String name,
     required String avatar,
   });
+  Future<int> requestRegisterOtp({required String email, String? name});
   Future<RegisterResponse> register(
     String email,
     String password,
     String passwordConfirm,
-    String name,
-  );
+    String name, {
+    required String otp,
+  });
   Future<int> requestPasswordResetOtp(String email);
   Future<void> resetPasswordWithOtp({
     required String email,
